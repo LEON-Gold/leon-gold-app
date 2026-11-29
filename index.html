@@ -456,7 +456,7 @@ body[data-view=home]::before{content:"";position:fixed;inset:0;z-index:-1;pointe
       '<button type="button" data-o="sync" style="all:unset;display:block;padding:10px 14px;cursor:pointer">همگام‌سازی با سرور</button>'+
       '<button type="button" data-o="exp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">خروجی کامل آفلاین</button>'+
       '<button type="button" data-o="imp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">ورود اطلاعات از فایل</button>'+
-      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-11-28 20:13</div></div>'+
+      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-11-29 17:47</div></div>'+
       '<input type="file" accept="application/json,.json" hidden>';
     var st=document.createElement('style');st.textContent='body:not(.noact) #offBadge,body.menu #offBadge,body:has(.modal) #offBadge,body:has(#lgSync) #offBadge{display:none}';document.head.appendChild(st);
     var m=b.children[1],inp=b.children[2];
@@ -4441,8 +4441,13 @@ function setKind(k){S.kind=k;$$('.sheet',ex).forEach(function(s){s.hidden=s.id!=
 /* a saved invoice is final: nothing on it can change, including its gold price */
 function hvOpts(){var sel=$('#w_hvp'),v=sel.value;sel.innerHTML='<option value="">—</option>'+S.parties.filter(function(p){return p.id!==S.partyId}).slice().sort(function(a,b){return (a.name||'').localeCompare(b.name||'','fa')}).map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>'}).join('');sel.value=v}
 function lockSheets(on){$$('.sheet',ex).forEach(function(s){$$('input',s).forEach(function(e){e.readOnly=on});$$('select,button',s).forEach(function(e){e.disabled=on})})}
+/* the sheet holds exactly as many item rows as the invoice was saved with (owner, 2026-11-29: an invoice opened after one
+   with more rows showed its values one row down, the gold price in «شرح کالا» and «cr» under «عیار»): saved vals are by
+   position, so extra rows left from the last invoice shift everything after them. Never fewer than the blank sheet's rows. */
+function setRows(k,n){var s=sheet(k),tb=$(k==='whole'?'#wt tbody':'#rt tbody',s),ab=$('.addrow',s),min=k==='whole'?8:12;n=Math.max(min,n||0);
+  while(tb.children.length<n)ab.click();while(tb.children.length>n)tb.removeChild(tb.lastElementChild)}
 function resetSheet(k,keepPrice){
-  S.fx=[];S.rials=[];cinLoad(null);lockSheets(false);var tt1=$('#tx_t');if(tt1){delete tt1.dataset.hv;delete tt1.dataset.hvn}$$('#wt tbody tr,#wg tbody tr').forEach(function(tr){delete tr.dataset.hv;delete tr.dataset.hvn;delete tr.dataset.gd;delete tr.dataset.dl;delete tr.dataset.flip});setKind(k);fields(k).forEach(function(e){if(e.tagName==='SELECT')e.selectedIndex=0;else if(!e.classList.contains('dt'))e.value=''});$('#w_rprev').value='';$('#w_rprev_t').selectedIndex=0;$('#w_hv').value='';$('#w_hv_t').selectedIndex=0;hvOpts();$('#w_hvp').value='';['#r_discg','#w_discg','#w_discr'].forEach(function(q){$(q).value=''});
+  S.fx=[];S.rials=[];cinLoad(null);lockSheets(false);setRows(k,0);var tt1=$('#tx_t');if(tt1){delete tt1.dataset.hv;delete tt1.dataset.hvn}$$('#wt tbody tr,#wg tbody tr').forEach(function(tr){delete tr.dataset.hv;delete tr.dataset.hvn;delete tr.dataset.gd;delete tr.dataset.dl;delete tr.dataset.flip});setKind(k);fields(k).forEach(function(e){if(e.tagName==='SELECT')e.selectedIndex=0;else if(!e.classList.contains('dt'))e.value=''});$('#w_rprev').value='';$('#w_rprev_t').selectedIndex=0;$('#w_hv').value='';$('#w_hv_t').selectedIndex=0;hvOpts();$('#w_hvp').value='';['#r_discg','#w_discg','#w_discr'].forEach(function(q){$(q).value=''});
   $$('.gx,.tx',sheet(k)).forEach(function(e){if(e.tagName==='SELECT')e.selectedIndex=0;else e.value=''});shownG=1;$$('#wt tbody tr').forEach(function(tr){delete tr.dataset.ret});
   $('#taxPct').value='۰';var now=Date.now();$$('.dt',sheet(k)).forEach(function(e){e.value=jdate(now)});
   if(k==='retail'){var t=$('.meta div:nth-child(3) input',sheet(k));if(t)t.value=jtime(now)}
@@ -4473,8 +4478,7 @@ function loadInvoice(inv){
   cinLoad(inv);
   S.fx=(inv.fx||[]).filter(function(f){return isFx(f.u)&&!f.tr}).map(function(f){return {u:f.u,n:+f.n||0,dir:f.dir==='out'?'out':'in',hv:f.hv||null}});
   var tr0=inv.trade||{};S.rials=inv.rials?inv.rials.map(function(r){return {a:+r.a||0,dir:r.dir==='out'?'out':'in',note:r.note||'',hv:r.hv||null}}):[].concat(tr0.cin?[{a:+tr0.cin,dir:'in',note:'دریافت نقدی'}]:[],tr0.cout?[{a:+tr0.cout,dir:'out',note:'پرداخت نقدی'}]:[]);
-  setKind(inv.kind);var s=sheet(inv.kind),cur=$$('#rt tbody tr,#wt tbody tr',s).length;
-  for(var i=cur;i<(inv.rows||cur);i++)$('.addrow',s).click();
+  setKind(inv.kind);var s=sheet(inv.kind);setRows(inv.kind,inv.rows||0);
   var f=fields(inv.kind);(inv.vals||[]).forEach(function(v,i){if(f[i])f[i].value=v});$('#w_rprev').value=inv.rprev?inv.rprev[0]:'';$('#w_rprev_t').value=inv.rprev?inv.rprev[1]:'dr';hvOpts();$('#w_hv').value=inv.hav?plain(inv.hav.w,3):'';$('#w_hv_t').value=inv.hav&&inv.hav.dir==='in'?'in':'out';$('#w_hvp').value=inv.hav?inv.hav.partyId:'';['#r_discg','#w_discg','#w_discr'].forEach(function(q,i){$(q).value=inv.disc2&&inv.disc2[i]||''});
   var wr=$$('#wt tbody tr');wr.forEach(function(tr){delete tr.dataset.ret;delete tr.dataset.flip;delete tr.dataset.hv;delete tr.dataset.hvn;delete tr.dataset.dl});if(inv.kind==='whole'){(inv.rets||[]).forEach(function(i){if(wr[i])wr[i].dataset.ret='1'});(inv.flips||[]).forEach(function(i){if(wr[i]){wr[i].dataset.flip='1';delete wr[i].dataset.ret}});(inv.ihv||[]).forEach(function(h){if(wr[h.i]){wr[h.i].dataset.hv=h.id;wr[h.i].dataset.hvn=h.name||''}})}
   if(inv.kind==='whole'){var gr=gxRows();gr.forEach(function(tr){delete tr.dataset.gd;delete tr.dataset.hv;delete tr.dataset.hvn;delete tr.dataset.dl});(inv.gold||[]).forEach(function(g,i){var tr=gr[i];if(!tr)return;tr.dataset.gd=(g.dir||inv.goldDir)==='dr'?'dr':'cr';if(g.hv){tr.dataset.hv=g.hv.id;tr.dataset.hvn=g.hv.name||''}$('.gt',tr).value=g.type||'ab';$('.gw',tr).value=plain(g.weight,3);$('.gk',tr).value=toFa(g.purity||'');$('.gl',tr).value=g.lab||'';$('.gan',tr).value=toFa(g.ang||'');$('.gn',tr).value=g.note||'';$('.gsrc',tr).value=g.src||''});
