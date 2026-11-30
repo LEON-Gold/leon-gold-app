@@ -9,26 +9,32 @@
 .cbar{display:inline-block;height:6px;border-radius:3px;background:linear-gradient(90deg,#c9a24c,#e2cb94);margin-inline-end:6px;vertical-align:middle;max-width:40%}.tips{margin:0;padding-inline-start:18px;display:grid;gap:6px}
 .cinr .s{line-height:1.8}.cinr .btns{margin-top:6px}.cinhome{border:1px solid var(--gold,#c9a24c)}
 .bmf{margin-top:8px}.bmhome{display:grid;gap:4px;width:100%;text-align:start;cursor:pointer;background:var(--card);color:inherit;font:inherit}
-/* the invoice form, easier on the eye (owner, 2026-11-30): a fixed «افزودن» bar, each part with its own colour mark, bigger type */
-#form .addbar{position:sticky;z-index:5;margin:0 0 12px;padding:10px 12px;border-radius:14px;background:#0b1d14;border:1px solid rgba(226,203,148,.45);box-shadow:0 8px 18px -10px rgba(0,0,0,.7)}
-#form .addbar>b{display:block;font-size:13px;color:#e8d9b0;margin-bottom:8px}
+/* the invoice form, easier on the eye (owner, 2026-11-30): a fixed «افزودن» bar, each part with its own colour mark, bigger
+   type; light and dark each with their own readable colours (the light ones darker, so they read on cream) */
+#form .addbar{position:sticky;z-index:5;margin:0 0 12px;padding:10px 12px;border-radius:14px;background:var(--card);border:1.5px solid var(--gold);box-shadow:0 8px 18px -12px rgba(0,0,0,.45)}
+#form .addbar>b{display:block;font-size:14px;color:var(--ink);margin-bottom:8px}
 #form .addbar .adds{display:flex;flex-wrap:wrap;gap:6px}
-#form .addbar .adds .btn{flex:1 1 auto;min-height:38px;padding:0 12px;font-size:13.5px;border-radius:999px;border-color:rgba(226,203,148,.5)}
-#form .addbar .adds .btn.on{background:#e2cb94;color:#0b1d14;border-color:#e2cb94;font-weight:800}
-#form .isec{--tone:#d3b369;border-right:5px solid var(--tone)!important;padding-top:10px}
-#form .isec[data-tone=items]{--tone:#e2b84f}#form .isec[data-tone=melt]{--tone:#e0884a}#form .isec[data-tone=trade]{--tone:#d7a54b}#form .isec[data-tone=rial]{--tone:#4fb39a}
-#form .isec[data-tone=fx]{--tone:#6aa7e0}#form .isec[data-tone=pay]{--tone:#7cc46d}#form .isec[data-tone=cust]{--tone:#b39ddb}#form .isec[data-tone=note]{--tone:#a7a7a7}#form .isec[data-tone=doc],#form .isec[data-tone=price]{--tone:#8fa89a}
+#form .addbar .adds .btn{flex:1 1 auto;min-height:40px;padding:0 12px;font-size:14px;border-radius:999px;color:var(--ink);background:transparent;border:1px solid var(--gold)}
+#form .addbar .adds .btn.on{background:var(--gold);color:#13241a;border-color:var(--gold);font-weight:800}
+#form .isec{--tone:#8a6a2a;border-right:6px solid var(--tone)!important;padding-top:10px}
+#form .isec[data-tone=items]{--tone:#9a6b0f}#form .isec[data-tone=melt]{--tone:#b4531a}#form .isec[data-tone=trade]{--tone:#8c5a12}#form .isec[data-tone=rial]{--tone:#13796a}
+#form .isec[data-tone=fx]{--tone:#2a5f9e}#form .isec[data-tone=pay]{--tone:#3a7d2c}#form .isec[data-tone=cust]{--tone:#6a4fa3}#form .isec[data-tone=note]{--tone:#5e5e5e}#form .isec[data-tone=doc],#form .isec[data-tone=price]{--tone:#4e6b5e}
+:root[data-theme="dark"] #form .isec[data-tone=items]{--tone:#e2b84f}:root[data-theme="dark"] #form .isec[data-tone=melt]{--tone:#f0975a}:root[data-theme="dark"] #form .isec[data-tone=trade]{--tone:#e0b35d}
+:root[data-theme="dark"] #form .isec[data-tone=rial]{--tone:#5fd0b6}:root[data-theme="dark"] #form .isec[data-tone=fx]{--tone:#7ab6f0}:root[data-theme="dark"] #form .isec[data-tone=pay]{--tone:#8fd97f}
+:root[data-theme="dark"] #form .isec[data-tone=cust]{--tone:#c3adf0}:root[data-theme="dark"] #form .isec[data-tone=note]{--tone:#bdbdbd}:root[data-theme="dark"] #form .isec[data-tone=doc],:root[data-theme="dark"] #form .isec[data-tone=price]{--tone:#9fc2b1}
 #form .ihead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
-#form .ihead h2{font-size:18px;color:var(--tone);margin:0;flex:none}
+#form .ihead h2{font-size:18px;color:var(--tone)!important;margin:0;flex:none;text-shadow:none!important}
 #form .ihead h2::before{border-color:var(--tone)}
-#form .isum{flex:1 1 140px;font-size:14px;color:#efe4c8;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#form .itog{margin-right:auto;border:1px solid var(--tone);background:transparent;color:var(--tone);border-radius:999px;padding:6px 14px;font:700 13px var(--font);cursor:pointer}
+#form .isum{flex:1 1 140px;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#form .itog{margin-right:auto;border:1.5px solid var(--tone);background:transparent;color:var(--tone);border-radius:999px;padding:6px 16px;font:800 13.5px var(--font);cursor:pointer}
 #form .isec.shut>*:not(.ihead){display:none!important}
 #form .isec.shut .ihead{margin-bottom:0}
-#form .isec .f>span,#form .isec label>span{font-size:14px!important;color:#efe4c8}
+#form .isec .f>span,#form .isec label>span{font-size:14px!important}
 #form .isec input,#form .isec select{font-size:17px!important}
 #form .isec .note{font-size:13px}
 #form .item .hd2{font-size:15px;color:var(--tone)}
+#form .addbar,#form .addbar .adds{min-width:0;max-width:100%}#form .addbar{overflow:hidden;box-sizing:border-box}
+@media (max-width:700px){#form .addbar{padding:8px 10px}#form .addbar>b{font-size:12.5px;margin-bottom:6px}#form .addbar .adds{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}#form .addbar .adds::-webkit-scrollbar{display:none}#form .addbar .adds .btn{flex:none;white-space:nowrap;min-height:38px}}
 .acwrap{overflow-x:auto;margin:0 -4px;-webkit-overflow-scrolling:touch}
 .actbl{border-collapse:collapse;width:100%;min-width:860px;font-size:12.5px;font-variant-numeric:tabular-nums}
 .actbl th{position:sticky;top:0;background:var(--card2,#0f271a);color:var(--gold,#d3b369);font-weight:700;padding:7px 6px;border:1px solid rgba(211,179,105,.35);white-space:nowrap;font-size:12px}
@@ -485,7 +491,7 @@ body[data-view=home]::before{content:"";position:fixed;inset:0;z-index:-1;pointe
       '<button type="button" data-o="sync" style="all:unset;display:block;padding:10px 14px;cursor:pointer">همگام‌سازی با سرور</button>'+
       '<button type="button" data-o="exp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">خروجی کامل آفلاین</button>'+
       '<button type="button" data-o="imp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">ورود اطلاعات از فایل</button>'+
-      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-11-30 23:49</div></div>'+
+      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-11-30 23:58</div></div>'+
       '<input type="file" accept="application/json,.json" hidden>';
     var st=document.createElement('style');st.textContent='body:not(.noact) #offBadge,body.menu #offBadge,body:has(.modal) #offBadge,body:has(#lgSync) #offBadge{display:none}';document.head.appendChild(st);
     var m=b.children[1],inp=b.children[2];
