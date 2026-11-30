@@ -9,6 +9,7 @@
 .cbar{display:inline-block;height:6px;border-radius:3px;background:linear-gradient(90deg,#c9a24c,#e2cb94);margin-inline-end:6px;vertical-align:middle;max-width:40%}.tips{margin:0;padding-inline-start:18px;display:grid;gap:6px}
 .cinr .s{line-height:1.8}.cinr .btns{margin-top:6px}.cinhome{border:1px solid var(--gold,#c9a24c)}
 .bmf{margin-top:8px}.bmhome{display:grid;gap:4px;width:100%;text-align:start;cursor:pointer;background:var(--card);color:inherit;font:inherit}
+.addbar .adds{display:flex;flex-wrap:wrap;gap:8px}.addbar .adds .btn{flex:1 1 150px;min-height:42px;font-size:14px}
 </style><style>/* ---------- desktop (1100px and wider): the menu stays open as a side bar, the page uses the width ----------
    lists in two columns, the home page's cards side by side, more showcase pieces a row, the invoice wide */
 @media (min-width:1100px){
@@ -456,7 +457,7 @@ body[data-view=home]::before{content:"";position:fixed;inset:0;z-index:-1;pointe
       '<button type="button" data-o="sync" style="all:unset;display:block;padding:10px 14px;cursor:pointer">همگام‌سازی با سرور</button>'+
       '<button type="button" data-o="exp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">خروجی کامل آفلاین</button>'+
       '<button type="button" data-o="imp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">ورود اطلاعات از فایل</button>'+
-      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-11-30 23:24</div></div>'+
+      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-11-30 23:31</div></div>'+
       '<input type="file" accept="application/json,.json" hidden>';
     var st=document.createElement('style');st.textContent='body:not(.noact) #offBadge,body.menu #offBadge,body:has(.modal) #offBadge,body:has(#lgSync) #offBadge{display:none}';document.head.appendChild(st);
     var m=b.children[1],inp=b.children[2];
@@ -4726,12 +4727,40 @@ function renderForm(){
   app.appendChild(fsec('مشخصات '+(kind==='retail'?'خریدار':'مشتری'),kind==='retail'?[mk('خریدار',N('.cust label:nth-child(1) input'),{w2:1}),mk('تلفن',N('.cust label:nth-child(2) input'),{tel:1,w2:1}),mk('آدرس',N('.cust label:nth-child(3) input'),{w2:1})]:
     [mk('حساب (نام مشتری)',N('.cust label:nth-child(1) input'),{w2:1}),mk('فروشگاه',N('.cust label:nth-child(2) input'),{w2:1}),mk('تلفن',N('.cust label:nth-child(3) input'),{tel:1,w2:1}),mk('آدرس',N('.cust label:nth-child(4) input'),{w2:1})]));
   app.appendChild(fsec('توضیحات',[mk('توضیحات (اختیاری)',notes,{w2:1})]));
-  invMenu(app);
+  invSimple(app);
 }
 /* ---------- the invoice in sections (owner, 2026-11-14: «منو داشته باشه… هر بخش رو انتخاب می کنم بالا میاد… ذخیره رو میزنم
    بعد میرم بخش بعدی»): the form is a list of its sections, each with a short line of what is in it; a tap brings that
    section up as a sheet from the bottom, «ذخیره» closes it, ticks it and points at the next. The fields are the same. ---------- */
 var INV_OPEN=null;
+/* ---------- the invoice on one page, like Vellor's (owner, 2026-11-30: «همونقدر ساده… دسترسی من به بخش ها راحت تر باشه
+   سریع تر بتونم فاکتور بزنم و گیج نشم»): the document, the gold price and the goods are always there; every other part
+   (melt, gold trade, rial rows, currencies, payments and discount, the customer's details, notes) stays out of the way
+   until it has something in it, and one «افزودن» bar under the goods brings each in with a tap. The fields are the same
+   ones, bound to the same sheet, so saving and the printed invoice do not change. ---------- */
+var INV_OPT=[['آبشده و متفرقه','+ آبشده / متفرقه'],['خرید و فروش طلا','+ خرید و فروش طلا'],['ورود و خروج ریالی','+ دریافت / پرداخت ریالی'],['ارز و سکه','+ ارز و سکه'],
+  ['تسویه و مانده','+ پرداخت، تخفیف و مانده'],['مشخصات خریدار','+ مشخصات خریدار'],['مشخصات مشتری','+ مشخصات مشتری'],['توضیحات','+ توضیحات']];
+function secUsed(t){var v=function(q){var e=$(q);return !!(e&&String(e.value||'').trim())};
+  if(t==='آبشده و متفرقه')return gxRows().some(function(tr){return !!String($('.gw',tr).value||'').trim()});
+  if(t==='خرید و فروش طلا')return !!$('#tx_t').value;
+  if(t==='ورود و خروج ریالی')return (S.rials||[]).some(function(r){return +r.a>0});
+  if(t==='ارز و سکه')return (S.fx||[]).length>0;
+  if(t==='تسویه و مانده')return S.kind==='retail'?['#r_disc','#r_discg'].some(v)||$$('#retail .rp').some(function(e){return !!String(e.value||'').trim()})
+    :['#w_recv','#w_hv','#w_cash','#w_late','#w_discg','#w_discr'].some(v);
+  if(t==='توضیحات')return v('#'+S.kind+' .notes .free input');
+  return false} // the customer's details fill themselves from the party
+function invSimple(app){S.secOn=S.secOn||{};var opt={};INV_OPT.forEach(function(o){opt[o[0]]=o[1]});
+  var secs=[].slice.call(app.children).filter(function(x){return x.classList&&x.classList.contains('sec')});
+  var bar=document.createElement('section');bar.className='sec addbar';bar.innerHTML='<h2>افزودن به فاکتور</h2><div class="adds"></div>';var adds=$('.adds',bar);
+  secs.forEach(function(sec){var h=sec.querySelector('h2'),t=h?h.textContent.trim():'';if(!opt[t]||S.secOn[t]||secUsed(t))return;sec.hidden=true;
+    var b=document.createElement('button');b.type='button';b.className='btn';b.textContent=opt[t];
+    b.addEventListener('click',function(){S.secOn[t]=1;sec.hidden=false;b.remove();if(!adds.children.length)bar.hidden=true;
+      sec.scrollIntoView({block:'start',behavior:'smooth'});var f=sec.querySelector('input:not([type=hidden]),select,button.rladd,button.fxadd,button');if(f&&f.tagName==='INPUT')f.focus({preventScroll:true})});
+    adds.appendChild(b)});
+  if(!adds.children.length)bar.hidden=true;
+  // right under the goods, where the next thing is added
+  var items=secs.find(function(x){var h=x.querySelector('h2');return h&&h.textContent.trim()==='اقلام فاکتور'});
+  if(items&&items.nextSibling)app.insertBefore(bar,items.nextSibling);else app.appendChild(bar)}
 function invSum(s){var t=s.dataset.t||'';
   if(/اقلام/.test(t)){var n=rows().filter(function(tr){return $$('input',tr).some(function(x){return x.value&&!x.classList.contains('c')})}).length;return n?fmt(n)+' ردیف':'هنوز کالایی ننوشته‌ای'}
   if(/تسویه/.test(t)){var b=$(S.kind==='retail'?'#s_bal':'#x_bal'),bt=b?[].map.call(b.childNodes,function(n){return n.textContent.trim()}).filter(Boolean).join(' '):'';return bt?'مانده: '+bt:''}
@@ -4783,12 +4812,12 @@ document.addEventListener('change',function(e){if(S.view==='inv'&&e.target.close
 
 /* ---------- actions ---------- */
 function openNewInvoice(k,pid){
-  S.editId='';S.editTs='';S.dirty=false;S.unlock='';S.fromOrder='';S.fromTemp='';S.partyId=pid||'';shown[k]=2;S.invDone={};INV_OPEN=null;
+  S.editId='';S.editTs='';S.dirty=false;S.unlock='';S.fromOrder='';S.fromTemp='';S.partyId=pid||'';shown[k]=2;S.invDone={};INV_OPEN=null;S.secOn={};
   $('#saveInv').hidden=false;var run=function(){resetSheet(k);if(pid){var p=partyById(pid);if(p)applyParty(p)}go('inv',null);S.dirty=false};run();
 }
 function openInvoice(id){
   var inv=null;S.invoices.forEach(function(i){if(i.id===id)inv=i});if(!inv)return;
-  S.editId=id;S.editTs=inv.ts;S.partyId=inv.partyId;S.dirty=false;S.unlock='';shown[inv.kind]=2;S.invDone={};INV_OPEN=null;
+  S.editId=id;S.editTs=inv.ts;S.partyId=inv.partyId;S.dirty=false;S.unlock='';shown[inv.kind]=2;S.invDone={};INV_OPEN=null;S.secOn={};
   resetSheet(inv.kind,true);loadInvoice(inv);go('inv',null);S.dirty=false;S.invSig=invSig();
 }
 /* «لیست قیمت» (owner, 2026-11-15): the price list for building sites and apps, the PDF with Leon Gold's letterhead
