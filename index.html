@@ -491,7 +491,7 @@ body[data-view=home]::before{content:"";position:fixed;inset:0;z-index:-1;pointe
       '<button type="button" data-o="sync" style="all:unset;display:block;padding:10px 14px;cursor:pointer">همگام‌سازی با سرور</button>'+
       '<button type="button" data-o="exp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">خروجی کامل آفلاین</button>'+
       '<button type="button" data-o="imp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">ورود اطلاعات از فایل</button>'+
-      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-12-01 00:03</div></div>'+
+      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-12-01 00:20</div></div>'+
       '<input type="file" accept="application/json,.json" hidden>';
     var st=document.createElement('style');st.textContent='body:not(.noact) #offBadge,body.menu #offBadge,body:has(.modal) #offBadge,body:has(#lgSync) #offBadge{display:none}';document.head.appendChild(st);
     var m=b.children[1],inp=b.children[2];
@@ -2926,14 +2926,16 @@ function vMelt(){setTop('آبشده و سند موقت','معامله‌های �
       +'<label class="f w2"><span>پیام مدیر (قوانین، شرایط، شماره‌ها)</span><textarea id="mlMsg" rows="6" maxlength="3000">'+esc(st.msg||'')+'</textarea></label>'
       +'<p class="note">سود هر قلم به تومان، برای هر واحد. سود گرم ۱۸ خودکار از سود مثقال حساب می‌شود (÷ ۴٫۳۳۱۸).</p>'
       +MLT_ITEMS.map(function(x){var o=it[x[0]]||{},g=x[0]==='g18';return '<div class="mlit"><label class="chk"><input type="checkbox" class="mlio" data-k="'+x[0]+'"'+(o.on?' checked':'')+'> '+x[1]+'</label>'
-        +(g?'<span class="note">سود هر گرم: '+(mq?fmt(Math.round(mq/4.3318))+' تومان':'—')+'</span>':'<label class="f"><span>سود هر '+x[2]+' (تومان)</span><input class="num mlim" data-k="'+x[0]+'" inputmode="numeric" value="'+(o.m?plain(+o.m):'')+'"></label>')+'</div>'}).join('')
+        +(g?'<span class="note">سود هر گرم: '+(mq?fmt(Math.round(mq/4.3318))+' تومان':'—')+'</span>':'<label class="f"><span>سود هر '+x[2]+' (تومان)</span><input class="num mlim" data-k="'+x[0]+'" inputmode="numeric" value="'+(o.m?plain(+o.m):'')+'"></label>')
+        // or a percent of the price (owner, 2026-12-01: coins «۰/۳ درصد»); both add up when both are set
+        +'<label class="f"><span>یا سود درصدی (٪ قیمت)</span><input class="num mlip" data-k="'+x[0]+'" inputmode="decimal" value="'+(o.p?toFa(String(+o.p)):'')+'" placeholder="مثلاً ۰٫۳"></label>'+'</div>'}).join('')
       +'<div class="btns"><button class="btn pri" data-act="meltsave" type="button">ذخیره‌ی تنظیمات</button></div>'
       +'<div id="meltPrices"></div></section>';
   meltDraw();meltPoll(true);meltPrices()}
 function meltPrices(){srvApi('/api/melt/prices').then(function(r){var b=$('#meltPrices');if(!b)return;
   b.innerHTML='<h3>قیمت فروشنده و قیمت همکاران</h3>'+(r.ok?'':'<p class="warn">قیمت فروشنده الان نمی‌آید.</p>')+'<div class="tbl"><table><thead><tr><th>قلم</th><th>فروشنده: خرید / فروش</th><th>همکار: خرید / فروش</th></tr></thead><tbody>'
     +r.items.map(function(x){var f=function(v){return v?fmt(v):'—'};return '<tr><td>'+esc(x.name)+(x.on?'':' (خاموش)')+'</td><td>'+f(x.ask)+' / '+f(x.bid)+'</td><td>'+f(x.buy)+' / '+f(x.sell)+'</td></tr>'}).join('')+'</tbody></table></div>'}).catch(function(){})}
-async function meltSave(){var it={};MLT_ITEMS.forEach(function(x){var on=$('.mlio[data-k='+x[0]+']'),mm=$('.mlim[data-k='+x[0]+']');it[x[0]]={on:!!(on&&on.checked),m:mm?Math.max(0,Math.round(num(mm.value))):0}});
+async function meltSave(){var it={};MLT_ITEMS.forEach(function(x){var on=$('.mlio[data-k='+x[0]+']'),mm=$('.mlim[data-k='+x[0]+']'),pp=$('.mlip[data-k='+x[0]+']'),pv=pp?Math.round(num(pp.value)*1000)/1000:0;it[x[0]]={on:!!(on&&on.checked),m:mm?Math.max(0,Math.round(num(mm.value))):0,p:pv>0&&pv<=10?pv:0}});
   var d={on:!!$('#mlOn').checked,msg:String($('#mlMsg').value||'').slice(0,3000),items:it};
   if(await put('settings','melt',d)){toast('تنظیمات آبشده ذخیره شد');render()}}
 async function meltAct(kind,id){if(MLT.act[id])return;MLT.act[id]=1;meltDraw();
