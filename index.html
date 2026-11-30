@@ -10,6 +10,15 @@
 .cinr .s{line-height:1.8}.cinr .btns{margin-top:6px}.cinhome{border:1px solid var(--gold,#c9a24c)}
 .bmf{margin-top:8px}.bmhome{display:grid;gap:4px;width:100%;text-align:start;cursor:pointer;background:var(--card);color:inherit;font:inherit}
 .addbar .adds{display:flex;flex-wrap:wrap;gap:8px}.addbar .adds .btn{flex:1 1 150px;min-height:42px;font-size:14px}
+.acwrap{overflow-x:auto;margin:0 -4px;-webkit-overflow-scrolling:touch}
+.actbl{border-collapse:collapse;width:100%;min-width:860px;font-size:12.5px;font-variant-numeric:tabular-nums}
+.actbl th{position:sticky;top:0;background:var(--card2,#0f271a);color:var(--gold,#d3b369);font-weight:700;padding:7px 6px;border:1px solid rgba(211,179,105,.35);white-space:nowrap;font-size:12px}
+.actbl td{padding:6px;border:1px solid rgba(211,179,105,.22);white-space:nowrap;vertical-align:top}
+.actbl td.n{text-align:center}.actbl td.b{font-weight:700}.actbl td.ds{white-space:normal;min-width:240px;font-size:12px;line-height:1.7}
+.actbl td small{opacity:.75;font-size:10.5px}.actbl td .dr{color:#e8a08a}.actbl td .cr{color:#9fd6b5}
+.actbl tr[data-act]{cursor:pointer}.actbl tr[data-act]:hover td{background:rgba(211,179,105,.08)}
+.acnote{margin-top:8px}
+.pdfsheet .acwrap{overflow:visible;margin:0 24px}.pdfsheet .actbl{min-width:0;font-size:9.5px}.pdfsheet .actbl th{background:var(--green);color:var(--gold-lt);position:static;font-size:9.5px;white-space:normal}.pdfsheet .actbl td{white-space:normal}.pdfsheet .actbl td.ds{min-width:0;font-size:9px}.pdfsheet .actbl td .dr{color:#8f3b26}.pdfsheet .actbl td .cr{color:#2f6b57}.pdfsheet .acnote{margin:8px 24px}
 </style><style>/* ---------- desktop (1100px and wider): the menu stays open as a side bar, the page uses the width ----------
    lists in two columns, the home page's cards side by side, more showcase pieces a row, the invoice wide */
 @media (min-width:1100px){
@@ -457,7 +466,7 @@ body[data-view=home]::before{content:"";position:fixed;inset:0;z-index:-1;pointe
       '<button type="button" data-o="sync" style="all:unset;display:block;padding:10px 14px;cursor:pointer">همگام‌سازی با سرور</button>'+
       '<button type="button" data-o="exp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">خروجی کامل آفلاین</button>'+
       '<button type="button" data-o="imp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">ورود اطلاعات از فایل</button>'+
-      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-11-30 23:31</div></div>'+
+      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-11-30 23:45</div></div>'+
       '<input type="file" accept="application/json,.json" hidden>';
     var st=document.createElement('style');st.textContent='body:not(.noact) #offBadge,body.menu #offBadge,body:has(.modal) #offBadge,body:has(#lgSync) #offBadge{display:none}';document.head.appendChild(st);
     var m=b.children[1],inp=b.children[2];
@@ -3337,6 +3346,34 @@ function rnd(v,u){return u==='g'?+v.toFixed(3):isFx(u)&&fxOf(u).d?+v.toFixed(2):
 var UNIT={g:{t:'حساب گرمی (گرم طلای ۷۵۰)',w:'گرم',d:3},r:{t:'حساب ریالی (ریال)',w:'ریال',d:0}};
 function itemText(it,kind){if(it.gx)return gxText(it.gx);return [toFa(it.desc||'—'),it.qty?fmt(it.qty)+' عدد':'',fmt(it.weight||0,3)+' گرم','عیار '+(kind==='retail'?fmt(it.carat||18,2):fmt(Math.round(labOf(it.carat)))),it.ajrat?'اجرت '+fmt(it.ajrat,2)+'٪':'',kind==='retail'&&it.profit?'سود '+fmt(it.profit,2)+'٪':'',
   kind==='retail'&&it.amount?fmt(it.amount)+' ریال':'',kind==='whole'&&it.totalG?'جمع '+fmt(it.totalG,3)+' گرم':''].filter(Boolean).join(' · ')}
+/* ---------- «گزارش حساب» (owner, 2026-11-30, after a trader's statement: «این خیلی حرفه ای تره»): one row per document in
+   date order, with what it put on the account and took off, in grams and in rials side by side, and the running balance
+   («ته حساب») of each after it; the description says what was in it. The sums are S.ent's, so the last «ته حساب» is the
+   party's balance exactly. Positive = owes Leon (بدهکار). ---------- */
+function acctRows(pid){var inv={},st={},rows=[],by={};S.invoices.forEach(function(i){inv[i.id]=i});S.settlements.forEach(function(x){st[x.id]=x});
+  (S.ent[pid]||[]).forEach(function(e){var k=e.kind+'|'+(e.id||('open'+e.u))+'|'+(e.hv?'h':''),R=by[k];
+    if(!R){var i=e.kind==='inv'?inv[e.id]:null,x=e.kind==='set'?st[e.id]:null;
+      R=by[k]={ts:e.ts,kind:e.kind,id:e.id,date:(i&&!e.hv&&i.date)||(x&&x.date)||jdate(e.ts),no:i?toFa(i.no||''):'',gD:0,gC:0,rD:0,rC:0,fx:[],desc:[],
+        type:e.hv?'حواله':i?(i.kind==='whole'?(i.doc==='rc'?'سند دریافتی':'فاکتور عمده'):'فاکتور خرده'):x?(x.kind==='ref'?'سهم معرفی':x.dir==='in'?'دریافت از او':'پرداخت به او'):'مانده اول دوره'};
+      if(e.hv)R.desc.push(e.label);
+      else if(i){(i.items||[]).forEach(function(it){R.desc.push(itemText(it,i.kind))});(i.gold||[]).forEach(function(g){R.desc.push(gxText(g))});
+        if(i.trade&&i.trade.type)R.desc.push((i.trade.type==='buy'?'خرید ':'فروش ')+tradeWord(i)+(i.trade.note?' · '+i.trade.note:''));
+        (i.rials||[]).forEach(function(r){if(+r.a>0)R.desc.push((r.dir==='out'?'پرداخت ':'دریافت ')+fmt(r.a)+' ریال'+(r.note?' · '+r.note:''))});
+        var nt=$('.notes .free input',sheet(i.kind))&&i.vals?'':'';if(nt)R.desc.push(nt)}
+      else if(x){if(x.note)R.desc.push(x.note);if(x.rcpt&&x.rcpt.no)R.desc.push('رسید '+toFa(x.rcpt.no))}
+      rows.push(R)}
+    if(e.u==='g'||e.u==='r'){var sp=e.kind==='inv'&&!e.hv?entSplit(e):{dr:Math.max(e.d,0),cr:Math.max(-e.d,0)};
+      if(e.u==='g'){R.gD+=sp.dr;R.gC+=sp.cr}else{R.rD+=sp.dr;R.rC+=sp.cr}}
+    else if(isFx(e.u))R.fx.push((e.kind==='inv'&&!e.hv?e.label.split(' · ')[0]+': ':'')+fmt(Math.abs(e.d),fxOf(e.u).d)+' '+fxOf(e.u).n+(e.d>0?' (بدهکار)':' (بستانکار)'))});
+  rows.sort(function(a,b){return a.kind==='open'&&b.kind!=='open'?-1:b.kind==='open'&&a.kind!=='open'?1:a.ts<b.ts?-1:a.ts>b.ts?1:0});
+  var g=0,r=0;rows.forEach(function(R){g+=R.gD-R.gC;r+=R.rD-R.rC;R.gRun=g;R.rRun=r});return rows}
+function acctTable(pid,print){var rows=acctRows(pid);if(!rows.length)return '<div class="empty">هنوز گردشی ثبت نشده.</div>';
+  var n=function(v,d){return v>(d?0.0005:0.5)?fmt(v,d||0):''},run=function(v,u){var z=u==='g'?Math.abs(v)<0.0005:Math.abs(v)<0.5;return z?'۰':'<span class="'+(v>0?'dr':'cr')+'">'+fmt(Math.abs(v),u==='g'?3:0)+'</span><small>'+(v>0?' بد':' بس')+'</small>'};
+  return '<div class="acwrap"><table class="actbl"><thead><tr><th>تاریخ</th><th>شماره سند</th><th>نوع سند</th><th>بدهکار وزنی</th><th>بستانکار وزنی</th><th>ته حساب وزنی</th><th>بدهکار مالی</th><th>بستانکار مالی</th><th>ته حساب مالی</th><th>شرح</th></tr></thead><tbody>'
+    +rows.map(function(R){var link=!print&&R.id&&(R.kind==='inv'||R.kind==='set')?' data-act="'+R.kind+'" data-id="'+esc(R.id)+'" tabindex="0"':'';
+      return '<tr'+link+'><td class="n">'+esc(toFa(R.date))+'</td><td class="n">'+esc(R.no)+'</td><td>'+esc(R.type)+'</td><td class="n">'+n(R.gD,3)+'</td><td class="n">'+n(R.gC,3)+'</td><td class="n b">'+run(R.gRun,'g')+'</td>'
+        +'<td class="n">'+n(R.rD)+'</td><td class="n">'+n(R.rC)+'</td><td class="n b">'+run(R.rRun,'r')+'</td><td class="ds">'+esc(R.desc.concat(R.fx).join('؛ '))+'</td></tr>'}).join('')
+    +'</tbody></table></div><p class="note acnote">بد = بدهکار (به لئون بدهکار است)، بس = بستانکار (لئون به او بدهکار است). مانده‌ی ارز و سکه در شرح هر سند و بالای صفحه است.</p>'}
 function stmtRows(p){var inv={},st={},sec={g:[],r:[]};S.invoices.forEach(function(i){inv[i.id]=i});S.settlements.forEach(function(s){st[s.id]=s});
   (S.ent[p.id]||[]).forEach(function(e){var i=e.kind==='inv'?inv[e.id]:null,s=e.kind==='set'?st[e.id]:null;
     if(!sec[e.u])return;var sp=entSplit(e);sec[e.u].push({date:(i&&i.date)||(s&&s.date)||jdate(e.ts),label:e.label+(Math.abs(sp.pay)>=(e.u==='g'?0.0005:0.5)?' (با '+(sp.pay>0?'دریافت':'پرداخت')+' '+fmt(Math.abs(sp.pay),e.u==='g'?3:0)+' '+(e.u==='g'?'گرم':'ریال')+' در همین فاکتور)':''),dr:sp.dr,cr:sp.cr,run:e.run,items:i&&!e.tr?(i.items||[]).concat((i.gold||[]).map(function(g){return {gx:g}})):[],kind:i?i.kind:''})});
@@ -3359,7 +3396,8 @@ function xlsxRows(p,type){var rows=[['LEON GOLD · '+(type==='detail'?'ریز ح
     rows.push([]);rows.push(['تعداد فاکتورها',s.count]);rows.push(['آخرین گردش',s.last])}
   return rows}
 function pdfHTML(p,type){var h='<div class="ps-hd"><b>LEON GOLD</b><span>'+(type==='detail'?'ریز حساب':'کلیات حساب')+'</span></div><div class="ps-meta">'+infoRows(p).filter(function(r){return r[1]}).map(function(r){return '<div><em>'+esc(r[0])+':</em>'+esc(r[1])+'</div>'}).join('')+'</div>';
-  if(type==='detail'){var sec=stmtRows(p);['g','r'].forEach(function(u){h+='<h3>'+UNIT[u].t+'</h3>';
+  if(type==='detail'){h+='<h3>گزارش حساب '+esc(p.name)+'</h3>'+acctTable(p.id,1)}
+  if(false){var sec=stmtRows(p);['g','r'].forEach(function(u){h+='<h3>'+UNIT[u].t+'</h3>';
       if(!sec[u].length){h+='<p class="ps-none">گردشی ندارد.</p>';return}
       h+='<table><thead><tr><th style="width:78px">تاریخ</th><th>شرح</th><th style="width:96px">بدهکار</th><th style="width:96px">بستانکار</th><th style="width:110px">مانده</th></tr></thead><tbody>';
       sec[u].forEach(function(e){h+='<tr><td>'+esc(e.date)+'</td><td>'+esc(e.label)+'</td><td class="ps-n">'+(e.dr?fmt(e.dr,UNIT[u].d):'')+'</td><td class="ps-n">'+(e.cr?fmt(e.cr,UNIT[u].d):'')+'</td><td class="ps-n">'+fmt(Math.abs(e.run),UNIT[u].d)+' '+balWord(e.run,u)+'</td></tr>';
@@ -4095,10 +4133,11 @@ function vParty(){
   var b=S.bal[p.id]||{g:0,r:0},es=(S.ent[p.id]||[]).slice().reverse();
   main.innerHTML='<div class="kpis"><div class="kpi"><small>مانده گرمی</small><b>'+balHTML(b.g,'g')+'</b></div><div class="kpi"><small>مانده ریالی</small><b>'+balHTML(b.r,'r')+'</b></div>'+'</div>'
   +'<div class="btns pdocs"><button class="btn" data-act="new" data-k="retail" data-p="'+esc(p.id)+'">فاکتور خرده</button><button class="btn" data-act="new" data-k="whole" data-p="'+esc(p.id)+'">فاکتور عمده</button><button class="btn" data-act="newset" data-p="'+esc(p.id)+'">سند تسویه</button><button class="btn" data-act="neworder" data-pid="'+esc(p.id)+'">سفارش</button></div><div class="chips pacts"><button class="chip" data-act="editparty" data-id="'+esc(p.id)+'">ویرایش مشخصات</button><button class="chip" data-act="stmt" data-id="'+esc(p.id)+'">ریز حساب</button><button class="chip" data-act="summ" data-id="'+esc(p.id)+'">کلیات حساب</button></div>'
-  +'<section class="sec"><h2>صورت‌حساب</h2>'+(es.length?'<div class="stm">'+es.map(function(e){
+  +'<section class="sec acsec"><h2>گزارش حساب '+esc(p.name)+'</h2>'+(es.length?'<p class="note">از تاریخ '+esc(toFa(acctRows(p.id)[0].date))+' تا تاریخ آخرین سند</p>':'')+acctTable(p.id)+'</section>'
+  +(false?'<section class="sec"><h2>صورت‌حساب</h2>'+(es.length?'<div class="stm">'+es.map(function(e){
     var lk=e.kind==='inv'?'<button class="lk" data-act="inv" data-id="'+esc(e.id)+'">'+esc(e.label)+'</button>':e.kind==='set'?'<button class="lk" data-act="set" data-id="'+esc(e.id)+'">'+esc(e.label)+'</button>':'<span>'+esc(e.label)+'</span>';
     var sp=entSplit(e),paid=Math.abs(sp.pay)>=(e.u==='g'?0.0005:0.5);
-    return '<div class="r"><div>'+lk+'<div class="d">'+esc(jdate(e.ts))+'</div>'+(paid?'<div class="d">'+(sp.pay>0?'دریافت':'پرداخت')+' در همین فاکتور: '+balHTML(-sp.pay,e.u)+'</div>':'')+'</div><div class="a">'+balHTML(sp.g,e.u)+'<span class="d">مانده: '+balHTML(e.run,e.u)+'</span></div></div>'}).join('')+'</div>':'<div class="empty">هنوز گردشی ثبت نشده.</div>')+'</section>';
+    return '<div class="r"><div>'+lk+'<div class="d">'+esc(jdate(e.ts))+'</div>'+(paid?'<div class="d">'+(sp.pay>0?'دریافت':'پرداخت')+' در همین فاکتور: '+balHTML(-sp.pay,e.u)+'</div>':'')+'</div><div class="a">'+balHTML(sp.g,e.u)+'<span class="d">مانده: '+balHTML(e.run,e.u)+'</span></div></div>'}).join('')+'</div>':'<div class="empty">هنوز گردشی ثبت نشده.</div>')+'</section>':'');
   main.insertAdjacentHTML('beforeend',refHTML(p));
   ptInfo(p.id);
 }
