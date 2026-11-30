@@ -9,7 +9,26 @@
 .cbar{display:inline-block;height:6px;border-radius:3px;background:linear-gradient(90deg,#c9a24c,#e2cb94);margin-inline-end:6px;vertical-align:middle;max-width:40%}.tips{margin:0;padding-inline-start:18px;display:grid;gap:6px}
 .cinr .s{line-height:1.8}.cinr .btns{margin-top:6px}.cinhome{border:1px solid var(--gold,#c9a24c)}
 .bmf{margin-top:8px}.bmhome{display:grid;gap:4px;width:100%;text-align:start;cursor:pointer;background:var(--card);color:inherit;font:inherit}
-.addbar .adds{display:flex;flex-wrap:wrap;gap:8px}.addbar .adds .btn{flex:1 1 150px;min-height:42px;font-size:14px}
+/* the invoice form, easier on the eye (owner, 2026-11-30): a fixed «افزودن» bar, each part with its own colour mark, bigger type */
+#form .addbar{position:sticky;z-index:5;margin:0 0 12px;padding:10px 12px;border-radius:14px;background:#0b1d14;border:1px solid rgba(226,203,148,.45);box-shadow:0 8px 18px -10px rgba(0,0,0,.7)}
+#form .addbar>b{display:block;font-size:13px;color:#e8d9b0;margin-bottom:8px}
+#form .addbar .adds{display:flex;flex-wrap:wrap;gap:6px}
+#form .addbar .adds .btn{flex:1 1 auto;min-height:38px;padding:0 12px;font-size:13.5px;border-radius:999px;border-color:rgba(226,203,148,.5)}
+#form .addbar .adds .btn.on{background:#e2cb94;color:#0b1d14;border-color:#e2cb94;font-weight:800}
+#form .isec{--tone:#d3b369;border-right:5px solid var(--tone)!important;padding-top:10px}
+#form .isec[data-tone=items]{--tone:#e2b84f}#form .isec[data-tone=melt]{--tone:#e0884a}#form .isec[data-tone=trade]{--tone:#d7a54b}#form .isec[data-tone=rial]{--tone:#4fb39a}
+#form .isec[data-tone=fx]{--tone:#6aa7e0}#form .isec[data-tone=pay]{--tone:#7cc46d}#form .isec[data-tone=cust]{--tone:#b39ddb}#form .isec[data-tone=note]{--tone:#a7a7a7}#form .isec[data-tone=doc],#form .isec[data-tone=price]{--tone:#8fa89a}
+#form .ihead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+#form .ihead h2{font-size:18px;color:var(--tone);margin:0;flex:none}
+#form .ihead h2::before{border-color:var(--tone)}
+#form .isum{flex:1 1 140px;font-size:14px;color:#efe4c8;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#form .itog{margin-right:auto;border:1px solid var(--tone);background:transparent;color:var(--tone);border-radius:999px;padding:6px 14px;font:700 13px var(--font);cursor:pointer}
+#form .isec.shut>*:not(.ihead){display:none!important}
+#form .isec.shut .ihead{margin-bottom:0}
+#form .isec .f>span,#form .isec label>span{font-size:14px!important;color:#efe4c8}
+#form .isec input,#form .isec select{font-size:17px!important}
+#form .isec .note{font-size:13px}
+#form .item .hd2{font-size:15px;color:var(--tone)}
 .acwrap{overflow-x:auto;margin:0 -4px;-webkit-overflow-scrolling:touch}
 .actbl{border-collapse:collapse;width:100%;min-width:860px;font-size:12.5px;font-variant-numeric:tabular-nums}
 .actbl th{position:sticky;top:0;background:var(--card2,#0f271a);color:var(--gold,#d3b369);font-weight:700;padding:7px 6px;border:1px solid rgba(211,179,105,.35);white-space:nowrap;font-size:12px}
@@ -466,7 +485,7 @@ body[data-view=home]::before{content:"";position:fixed;inset:0;z-index:-1;pointe
       '<button type="button" data-o="sync" style="all:unset;display:block;padding:10px 14px;cursor:pointer">همگام‌سازی با سرور</button>'+
       '<button type="button" data-o="exp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">خروجی کامل آفلاین</button>'+
       '<button type="button" data-o="imp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">ورود اطلاعات از فایل</button>'+
-      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-11-30 23:45</div></div>'+
+      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-11-30 23:49</div></div>'+
       '<input type="file" accept="application/json,.json" hidden>';
     var st=document.createElement('style');st.textContent='body:not(.noact) #offBadge,body.menu #offBadge,body:has(.modal) #offBadge,body:has(#lgSync) #offBadge{display:none}';document.head.appendChild(st);
     var m=b.children[1],inp=b.children[2];
@@ -4643,7 +4662,7 @@ function docSeg(){var box=document.createElement('div');box.className='seg';var 
     b.addEventListener('click',function(){var st=$('#w_doc');st.value=o[0];fire(st,'change');$$('.seg button').forEach(function(x){x.setAttribute('aria-pressed',String(x.dataset.d===o[0]))});docNote()});box.appendChild(b)});return box}
 function retHint(){return $('#w_doc').value==='rc'?'مشتری کالایی را که از تو خریده بود برگردانده؛ از فروش کم می‌شود.':'کالایی را که خریده بودی به تأمین‌کننده پس می‌دهی؛ از خرید کم می‌شود.'}
 function docNote(){$$('.retck small').forEach(function(x){x.textContent=retHint()});var n=$('#docNote');if(n)n.textContent=$('#w_doc').value==='rc'?'سند دریافتی: جنس را از طرف مقابل گرفته‌ام و باید تسویه کنم. مجموع سند به نفع او (بستانکار) ثبت می‌شود.':'سند پرداختی: جنس را به طرف مقابل داده‌ام. مجموع سند به عهده او (بدهکار) ثبت می‌شود.'}
-var shown={retail:2,whole:2},shownG=1;
+var shown={retail:1,whole:1},shownG=1;
 function goldCard(i){var tr=gxRows()[i],ty=$('.gt',tr).value,c=document.createElement('div');c.className='item';
   var h=document.createElement('div');h.className='hd2';h.innerHTML='<span>ردیف '+fmt(i+1)+'</span><em data-grow="'+i+'"></em>';c.appendChild(h);
   var T=function(s){return function(){return $(s,gxRows()[i])}},sw=mkSelect('نوع',T('.gt'),{w2:1});
@@ -4788,18 +4807,36 @@ function secUsed(t){var v=function(q){var e=$(q);return !!(e&&String(e.value||''
     :['#w_recv','#w_hv','#w_cash','#w_late','#w_discg','#w_discr'].some(v);
   if(t==='توضیحات')return v('#'+S.kind+' .notes .free input');
   return false} // the customer's details fill themselves from the party
-function invSimple(app){S.secOn=S.secOn||{};var opt={};INV_OPT.forEach(function(o){opt[o[0]]=o[1]});
+/* (owner, 2026-11-30, second pass) the «افزودن» bar sits at the top and stays there while scrolling, its buttons never move
+   (an open part's button just lights up and takes you to it); every part opens at its own fixed place, has «بستن»: an empty
+   one goes back to the bar, a filled one folds to one line of what is in it (nothing is lost) and opens again with a tap.
+   Each part has its own colour mark so the eye finds it. */
+var SEC_TONE={'مشخصات سند':'doc','قیمت طلا':'price','نوع سند':'doc','اقلام فاکتور':'items','آبشده و متفرقه':'melt','خرید و فروش طلا':'trade','ورود و خروج ریالی':'rial','ارز و سکه':'fx','تسویه و مانده':'pay','مشخصات خریدار':'cust','مشخصات مشتری':'cust','توضیحات':'note'};
+function secSum(t,sec){
+  if(t==='اقلام فاکتور'){var n=rows().filter(function(tr){return !!String($('.w',tr).value||'').trim()}),w=n.reduce(function(a,tr){return a+num($('.w',tr).value)},0);return n.length?fmt(n.length)+' کالا · '+fmt(w,3)+' گرم':'هنوز کالایی نوشته نشده'}
+  var v=$$('input:not([type=hidden]):not([type=checkbox]),textarea',sec).map(function(e){return String(e.value||'').trim()}).filter(Boolean);
+  return v.length?v.slice(0,4).map(function(x){return x.length>18?x.slice(0,18)+'…':x}).join(' · ')+(v.length>4?' …':''):'خالی'}
+function invSimple(app){S.secOn=S.secOn||{};S.secShut=S.secShut||{};var opt={};INV_OPT.forEach(function(o){opt[o[0]]=o[1]});
   var secs=[].slice.call(app.children).filter(function(x){return x.classList&&x.classList.contains('sec')});
-  var bar=document.createElement('section');bar.className='sec addbar';bar.innerHTML='<h2>افزودن به فاکتور</h2><div class="adds"></div>';var adds=$('.adds',bar);
-  secs.forEach(function(sec){var h=sec.querySelector('h2'),t=h?h.textContent.trim():'';if(!opt[t]||S.secOn[t]||secUsed(t))return;sec.hidden=true;
-    var b=document.createElement('button');b.type='button';b.className='btn';b.textContent=opt[t];
-    b.addEventListener('click',function(){S.secOn[t]=1;sec.hidden=false;b.remove();if(!adds.children.length)bar.hidden=true;
-      sec.scrollIntoView({block:'start',behavior:'smooth'});var f=sec.querySelector('input:not([type=hidden]),select,button.rladd,button.fxadd,button');if(f&&f.tagName==='INPUT')f.focus({preventScroll:true})});
-    adds.appendChild(b)});
+  var bar=document.createElement('div');bar.className='addbar';bar.innerHTML='<b>افزودن به فاکتور</b><div class="adds"></div>';var adds=$('.adds',bar);
+  secs.forEach(function(sec){var h=sec.querySelector('h2'),t=h?h.textContent.trim():'';if(!t)return;sec.dataset.tone=SEC_TONE[t]||'other';sec.classList.add('isec');
+    var optional=!!opt[t],open=!optional||S.secOn[t]||secUsed(t);
+    // the head: the part's name, one line of what is in it when folded, and «بستن» / «باز کردن»
+    var head=document.createElement('div');head.className='ihead';h.parentNode.insertBefore(head,h);head.appendChild(h);
+    var sum=document.createElement('span');sum.className='isum';head.appendChild(sum);
+    var tg=document.createElement('button');tg.type='button';tg.className='itog';head.appendChild(tg);
+    var paint=function(){var shut=!!S.secShut[t];sec.classList.toggle('shut',shut);sum.textContent=shut?secSum(t,sec):'';tg.textContent=shut?'باز کردن':'بستن';tg.setAttribute('aria-expanded',String(!shut))};
+    var b=null;if(optional){b=document.createElement('button');b.type='button';b.className='btn';b.textContent=opt[t].replace('+ ','');adds.appendChild(b)}
+    var show=function(on){sec.hidden=!on;if(b){b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))}};
+    tg.addEventListener('click',function(){if(!S.secShut[t]&&optional&&!secUsed(t)){S.secOn[t]=0;S.secShut[t]=0;show(false);return} // empty: back to the bar
+      S.secShut[t]=!S.secShut[t];paint();if(!S.secShut[t])sec.scrollIntoView({block:'start',behavior:'smooth'})});
+    if(b)b.addEventListener('click',function(){S.secOn[t]=1;S.secShut[t]=0;show(true);paint();go2(sec)});
+    show(open);paint()});
+  var go2=function(sec){var top=sec.getBoundingClientRect().top+window.scrollY-(bar.getBoundingClientRect().bottom-bar.getBoundingClientRect().top)-($('.top')?$('.top').offsetHeight:60)-8;window.scrollTo({top:top,behavior:'smooth'});
+    setTimeout(function(){var f=sec.querySelector('input:not([type=hidden]):not([type=checkbox])');if(f)f.focus({preventScroll:true})},350)};
   if(!adds.children.length)bar.hidden=true;
-  // right under the goods, where the next thing is added
-  var items=secs.find(function(x){var h=x.querySelector('h2');return h&&h.textContent.trim()==='اقلام فاکتور'});
-  if(items&&items.nextSibling)app.insertBefore(bar,items.nextSibling);else app.appendChild(bar)}
+  bar.style.top=(($('.top')&&$('.top').offsetHeight)||60)+'px';
+  app.insertBefore(bar,app.firstChild)}
 function invSum(s){var t=s.dataset.t||'';
   if(/اقلام/.test(t)){var n=rows().filter(function(tr){return $$('input',tr).some(function(x){return x.value&&!x.classList.contains('c')})}).length;return n?fmt(n)+' ردیف':'هنوز کالایی ننوشته‌ای'}
   if(/تسویه/.test(t)){var b=$(S.kind==='retail'?'#s_bal':'#x_bal'),bt=b?[].map.call(b.childNodes,function(n){return n.textContent.trim()}).filter(Boolean).join(' '):'';return bt?'مانده: '+bt:''}
@@ -4851,12 +4888,12 @@ document.addEventListener('change',function(e){if(S.view==='inv'&&e.target.close
 
 /* ---------- actions ---------- */
 function openNewInvoice(k,pid){
-  S.editId='';S.editTs='';S.dirty=false;S.unlock='';S.fromOrder='';S.fromTemp='';S.partyId=pid||'';shown[k]=2;S.invDone={};INV_OPEN=null;S.secOn={};
+  S.editId='';S.editTs='';S.dirty=false;S.unlock='';S.fromOrder='';S.fromTemp='';S.partyId=pid||'';shown[k]=1;S.invDone={};INV_OPEN=null;S.secOn={};S.secShut={};
   $('#saveInv').hidden=false;var run=function(){resetSheet(k);if(pid){var p=partyById(pid);if(p)applyParty(p)}go('inv',null);S.dirty=false};run();
 }
 function openInvoice(id){
   var inv=null;S.invoices.forEach(function(i){if(i.id===id)inv=i});if(!inv)return;
-  S.editId=id;S.editTs=inv.ts;S.partyId=inv.partyId;S.dirty=false;S.unlock='';shown[inv.kind]=2;S.invDone={};INV_OPEN=null;S.secOn={};
+  S.editId=id;S.editTs=inv.ts;S.partyId=inv.partyId;S.dirty=false;S.unlock='';shown[inv.kind]=1;S.invDone={};INV_OPEN=null;S.secOn={};S.secShut={};
   resetSheet(inv.kind,true);loadInvoice(inv);go('inv',null);S.dirty=false;S.invSig=invSig();
 }
 /* «لیست قیمت» (owner, 2026-11-15): the price list for building sites and apps, the PDF with Leon Gold's letterhead
