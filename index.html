@@ -41,7 +41,7 @@
 .actbl td{padding:6px;border:1px solid rgba(211,179,105,.22);white-space:nowrap;vertical-align:top}
 .actbl td.n{text-align:center}.actbl td.b{font-weight:700}.actbl td.ds{white-space:normal;min-width:240px;font-size:12px;line-height:1.7}
 .actbl td small{opacity:.75;font-size:10.5px}.actbl td .dr{color:#e8a08a}.actbl td .cr{color:#9fd6b5}
-.actbl tr[data-act]{cursor:pointer}.actbl tr[data-act]:hover td{background:rgba(211,179,105,.08)}
+.actbl th[data-act]{cursor:pointer;user-select:none}.actbl th.on{color:#fff8e6;background:#1b4630}.actbl th i{font-style:normal;font-size:10px;margin-right:4px}.actbl tr[data-act]{cursor:pointer}.actbl tr[data-act]:hover td{background:rgba(211,179,105,.08)}
 .acnote{margin-top:8px}
 .pdfsheet .acwrap{overflow:visible;margin:0 24px}.pdfsheet .actbl{min-width:0;font-size:9.5px}.pdfsheet .actbl th{background:var(--green);color:var(--gold-lt);position:static;font-size:9.5px;white-space:normal}.pdfsheet .actbl td{white-space:normal}.pdfsheet .actbl td.ds{min-width:0;font-size:9px}.pdfsheet .actbl td .dr{color:#8f3b26}.pdfsheet .actbl td .cr{color:#2f6b57}.pdfsheet .acnote{margin:8px 24px}
 </style><style>/* ---------- desktop (1100px and wider): the menu stays open as a side bar, the page uses the width ----------
@@ -491,7 +491,7 @@ body[data-view=home]::before{content:"";position:fixed;inset:0;z-index:-1;pointe
       '<button type="button" data-o="sync" style="all:unset;display:block;padding:10px 14px;cursor:pointer">همگام‌سازی با سرور</button>'+
       '<button type="button" data-o="exp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">خروجی کامل آفلاین</button>'+
       '<button type="button" data-o="imp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">ورود اطلاعات از فایل</button>'+
-      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-11-30 23:58</div></div>'+
+      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-12-01 00:03</div></div>'+
       '<input type="file" accept="application/json,.json" hidden>';
     var st=document.createElement('style');st.textContent='body:not(.noact) #offBadge,body.menu #offBadge,body:has(.modal) #offBadge,body:has(#lgSync) #offBadge{display:none}';document.head.appendChild(st);
     var m=b.children[1],inp=b.children[2];
@@ -3392,9 +3392,13 @@ function acctRows(pid){var inv={},st={},rows=[],by={};S.invoices.forEach(functio
     else if(isFx(e.u))R.fx.push((e.kind==='inv'&&!e.hv?e.label.split(' · ')[0]+': ':'')+fmt(Math.abs(e.d),fxOf(e.u).d)+' '+fxOf(e.u).n+(e.d>0?' (بدهکار)':' (بستانکار)'))});
   rows.sort(function(a,b){return a.kind==='open'&&b.kind!=='open'?-1:b.kind==='open'&&a.kind!=='open'?1:a.ts<b.ts?-1:a.ts>b.ts?1:0});
   var g=0,r=0;rows.forEach(function(R){g+=R.gD-R.gC;r+=R.rD-R.rC;R.gRun=g;R.rRun=r});return rows}
-function acctTable(pid,print){var rows=acctRows(pid);if(!rows.length)return '<div class="empty">هنوز گردشی ثبت نشده.</div>';
+var AC_COLS=[['date','تاریخ'],['no','شماره سند'],['type','نوع سند'],['gD','بدهکار وزنی'],['gC','بستانکار وزنی'],['gRun','ته حساب وزنی'],['rD','بدهکار مالی'],['rC','بستانکار مالی'],['rRun','ته حساب مالی'],['desc','شرح']];
+function acSorted(rows){var o=S.acSort||{k:'date',d:1},k=o.k,d=o.d;rows.forEach(function(R,i){R.ix=i});
+  var key=function(R){return k==='date'?R.ix:k==='no'?(+fanum(R.no)||0):k==='type'?R.type:k==='desc'?R.desc.concat(R.fx).join(' '):+R[k]||0};
+  return rows.slice().sort(function(a,b){var x=key(a),y=key(b),c=typeof x==='string'?x.localeCompare(y,'fa'):x-y;return (c||a.ix-b.ix)*d})}
+function acctTable(pid,print){var rows=acctRows(pid);if(!rows.length)return '<div class="empty">هنوز گردشی ثبت نشده.</div>';if(!print)rows=acSorted(rows);var so=S.acSort||{k:'date',d:1};
   var n=function(v,d){return v>(d?0.0005:0.5)?fmt(v,d||0):''},run=function(v,u){var z=u==='g'?Math.abs(v)<0.0005:Math.abs(v)<0.5;return z?'۰':'<span class="'+(v>0?'dr':'cr')+'">'+fmt(Math.abs(v),u==='g'?3:0)+'</span><small>'+(v>0?' بد':' بس')+'</small>'};
-  return '<div class="acwrap"><table class="actbl"><thead><tr><th>تاریخ</th><th>شماره سند</th><th>نوع سند</th><th>بدهکار وزنی</th><th>بستانکار وزنی</th><th>ته حساب وزنی</th><th>بدهکار مالی</th><th>بستانکار مالی</th><th>ته حساب مالی</th><th>شرح</th></tr></thead><tbody>'
+  return '<div class="acwrap"><table class="actbl"><thead><tr>'+AC_COLS.map(function(c){var on=!print&&so.k===c[0];return '<th'+(print?'':' data-act="acsort" data-k="'+c[0]+'" tabindex="0" role="button" aria-sort="'+(on?(so.d>0?'ascending':'descending'):'none')+'"')+(on?' class="on"':'')+'>'+c[1]+(on?'<i>'+(so.d>0?'▲':'▼')+'</i>':'')+'</th>'}).join('')+'</tr></thead><tbody>'
     +rows.map(function(R){var link=!print&&R.id&&(R.kind==='inv'||R.kind==='set')?' data-act="'+R.kind+'" data-id="'+esc(R.id)+'" tabindex="0"':'';
       return '<tr'+link+'><td class="n">'+esc(toFa(R.date))+'</td><td class="n">'+esc(R.no)+'</td><td>'+esc(R.type)+'</td><td class="n">'+n(R.gD,3)+'</td><td class="n">'+n(R.gC,3)+'</td><td class="n b">'+run(R.gRun,'g')+'</td>'
         +'<td class="n">'+n(R.rD)+'</td><td class="n">'+n(R.rC)+'</td><td class="n b">'+run(R.rRun,'r')+'</td><td class="ds">'+esc(R.desc.concat(R.fx).join('؛ '))+'</td></tr>'}).join('')
@@ -4963,6 +4967,7 @@ document.addEventListener('click',function(e){
     case 'party':go('party',id);break;
     case 'fab':fabSheet();break;
     case 'rpk':S.rp.k=b.dataset.k;S.rp.off=0;render();break;
+    case 'acsort':{var o=S.acSort||{k:'date',d:1};S.acSort={k:b.dataset.k,d:o.k===b.dataset.k?-o.d:1};var y=window.scrollY,sx=($('.acwrap')||{}).scrollLeft||0;render();window.scrollTo(0,y);var w=$('.acwrap');if(w)w.scrollLeft=sx;break}
     case 'rpoff':S.rp.off=Math.min(0,S.rp.off+(+b.dataset.n));render();break;
     case 'evk':S.ev.k=b.dataset.k;render();break;
     case 'newtg':go('tform',null);break;
