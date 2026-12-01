@@ -497,7 +497,7 @@ body[data-view=home]::before{content:"";position:fixed;inset:0;z-index:-1;pointe
       '<button type="button" data-o="sync" style="all:unset;display:block;padding:10px 14px;cursor:pointer">همگام‌سازی با سرور</button>'+
       '<button type="button" data-o="exp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">خروجی کامل آفلاین</button>'+
       '<button type="button" data-o="imp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">ورود اطلاعات از فایل</button>'+
-      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-12-02 00:14</div></div>'+
+      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-12-02 00:57</div></div>'+
       '<input type="file" accept="application/json,.json" hidden>';
     var st=document.createElement('style');st.textContent='body:not(.noact) #offBadge,body.menu #offBadge,body:has(.modal) #offBadge,body:has(#lgSync) #offBadge{display:none}';document.head.appendChild(st);
     var m=b.children[1],inp=b.children[2];
@@ -1450,6 +1450,22 @@ div.row{cursor:default}div.row:active{transform:none;background:var(--card)}
 #export .sheet .foot span{color:#e0b862}
 /* while the PNG/PDF is drawn the field underlines disappear (.export.exporting .sheet input above); the pinned rules must not bring them back */
 #export.exporting .sheet input,#export.exporting .sheet .cust input,#export.exporting .sheet .gcard input{border-bottom-color:transparent}
+/* «سیاه‌سفید» (owner, 2026-12-02: a colour printer is often not at hand): white paper, black ink, hairlines; no dark fills.
+   Chosen in the preview's footer (#pvMode), remembered per device (leon-print); the PDF/PNG is also drawn in greys. */
+#export.bw .sheet{--green:#fff;--green-2:#fff;--green-d:#fff;--gold:#222;--gold-d:#000;--gold-lt:#000;--gold-ink:#000;--paper:#fff;--ink:#000;
+  --line:#999;--muted:#333;--cell:#fff;--card:#fff;--card-i:#fff;--card-2:#fff;--bar-fg:#000;--bar-dim:#333;background:#fff!important;color:#000}
+#export.bw .sheet :is(.plaque,.cust,.gcard,.foot,th,thead th,tfoot td,td.calc,.card,.notes,.notes p.decl,.empty,.sign .box){background:#fff!important;color:#000!important;border-color:#000!important;box-shadow:none!important;text-shadow:none!important}
+#export.bw .sheet :is(.plaque,.cust,.gcard,.foot,th,.card,.notes,.sign .box) *{color:#000!important;text-shadow:none!important}
+#export.bw .sheet :is(.gcard .out.dr,.gcard .out.cr,.gcard .out.z,.cs b,.cs small,.brand h1,.foot span,.sign .box small){color:#000!important}
+#export.bw .sheet :is(.cust,.gcard) input{color:#000!important;border-bottom-color:#999!important}
+#export.bw .sheet tfoot td{font-weight:800}
+#export.bw .sheet th:not(:first-child){border-inline-start-color:#000}
+#export.bw .sheet :is(.gcard h2,.foot)::after,#export.bw .sheet .foot::before{background:#000!important}
+#export.bw .sheet .foot{border-top:1px solid #000}
+.pvsw{display:flex;gap:4px;padding:3px;border-radius:999px;background:rgba(127,127,127,.15);flex:0 1 220px;min-width:0;box-sizing:border-box;margin-inline:auto}
+.pvsw button{flex:1 1 0;min-width:0;width:auto;padding:0 8px;font:inherit;font-size:13px;font-weight:600;min-height:34px;border:0;border-radius:999px;background:transparent;color:inherit;cursor:pointer}
+@media (max-width:520px){.pvbar>b{display:none}.pvbar .pvsw{margin-inline:0 auto}}
+.pvsw button[aria-pressed="true"]{background:var(--card,#fff);color:var(--ink,#000);box-shadow:0 1px 3px rgba(0,0,0,.15)}
 </style>
 
 <header class="top"><div class="in"><button class="menub" id="menuBtn" type="button" aria-label="منو" aria-controls="nav" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button class="back" id="topBack" type="button" hidden>بازگشت</button><i class="lg" aria-hidden="true"></i><b id="topTitle">دفتر لئون گلد</b><button class="themeb" id="themeBtn" type="button" aria-label="حالت تاریک"></button><button class="lockb" id="lockBtn" type="button" hidden>قفل</button><span class="dot off" id="dot" role="img" aria-label="وضعیت ذخیره‌سازی"></span></div></header>
@@ -1457,7 +1473,7 @@ div.row{cursor:default}div.row:active{transform:none;background:var(--card)}
 <main id="main"></main><button class="fab" id="fab" data-act="fab" type="button" aria-label="سند جدید" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="scrim" id="scrim"></div><nav class="nav" id="nav" aria-label="منو"><div class="mh"><i aria-hidden="true"></i><b>دفتر لئون گلد</b><button class="x" id="menuX" type="button" aria-label="بستن منو">×</button></div><div class="in"><button class="pf" id="menuProf" data-tab="profile" type="button" hidden></button><p class="ng">حساب و فروش</p><button class="it" data-tab="home" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>خانه</span></button><button class="it" data-tab="invoices" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span>فاکتورها</span></button><button class="it" data-tab="parties" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3.2 3.2 0 0 1 0 6.3M18 14.5c1.8.8 3 2.7 3 5"/></svg><span>طرف‌حساب‌ها</span></button><button class="it" data-tab="settlements" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg><span>تسویه</span></button><button class="it" data-tab="expenses" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/></svg><span>هزینه‌های مغازه</span></button><button class="it" data-tab="melt" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16l3-7h10l3 7z"/><path d="M3 19h18"/></svg><span>آبشده و سند موقت</span></button><p class="ng">کالا و سفارش</p><button class="it" data-tab="products" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span>کالاها و موجودی</span></button><button class="it" data-tab="vitrin" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l2-4h14l2 4M3 8h18v12H3zM3 8l3 4 3-4 3 4 3-4 3 4 3-4"/></svg><span>ویترین</span></button><button class="it" data-tab="orders" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9z"/><path d="M7 5H5v16h14V5h-2"/><path d="M8.5 12l2 2 4-4"/></svg><span>سفارشات</span></button><button class="it" data-tab="feed" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span>اعلان‌های حساب من</span></button><p class="ng">تحلیل</p><button class="it" data-tab="report" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-4M12 16V7M17 16v-7"/></svg><span>گزارش فروش</span></button><button class="it" data-tab="market" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 5-7 4 4"/><path d="M3 21h18"/></svg><span>تحلیل بازار</span></button><button class="it" data-tab="pricelist" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 12h7M9 16h5"/></svg><span>لیست قیمت</span></button><button class="it" data-tab="eval" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-5 4 3 7-8"/><path d="M15 7h5v5"/></svg><span>ارزیابی</span></button><button class="it" data-tab="targets" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg><span>تارگت من</span></button><div class="grp">ابزارها</div><p class="ng">مدیریت</p><button class="it" data-tab="admin" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/></svg><span>پنل مدیریت</span></button><button class="it" data-act="social" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1"/></svg><span>اینستاگرام</span></button><button class="it" data-tab="log" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>سوابق تغییرات</span></button><button class="it" data-tab="backup" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M4 17v3h16v-3"/></svg><span>پشتیبان و خروجی‌ها</span></button><button class="it" data-tab="users" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg><span>ورود و کاربران</span></button><button class="it" data-act="menulock" type="button" id="menuLock" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>قفل دفتر</span></button></div></nav>
 <div class="act" id="act" hidden><div class="in"><div class="tot" id="tot"></div><div class="acts"><button class="btn pri" id="saveInv" type="button">ذخیره فاکتور</button><button class="btn ghost" id="pvBtn" type="button">نمایش فاکتور</button></div></div></div>
-<div class="pvbar" id="pvbar"><b>پیش‌نمایش فاکتور (A5)</b><button class="btn sm ghost" id="pvClose" type="button">بستن</button></div>
+<div class="pvbar" id="pvbar"><b>پیش‌نمایش فاکتور (A5)</b><div class="pvsw" id="pvMode" role="group" aria-label="نوع چاپ"><button type="button" data-pm="c" aria-pressed="true">رنگی</button><button type="button" data-pm="bw" aria-pressed="false">سیاه‌سفید</button></div><button class="btn sm ghost" id="pvClose" type="button">بستن</button></div>
 <div class="pvfoot" id="pvfoot"><p class="msg" id="pvmsg" role="status"></p><button class="btn pri" id="pvPdf" type="button">ذخیره PDF</button><button class="btn pri" id="pvSave" type="button" hidden>ذخیره تصویر</button><button class="btn ghost" id="pvBack" type="button">بازگشت</button></div>
 <div class="export" id="export" aria-hidden="true"><section class="sheet" id="retail" aria-label="فاکتور خرده‌فروشی">
   <i class="cn tr"></i>
@@ -5273,11 +5289,18 @@ function drawFields(cv,L,sc){var g=cv.getContext('2d');g.save();g.setTransform(1
   g.restore();return cv}
 // every A5 page, drawn one by one (the preview's pages, made again from the sheet as it is now)
 function pageCanvases(){return zoomless(pageCanvases0)}
+/* «سیاه‌سفید»: the switch in the preview footer; the sheet takes .bw and the drawn pages turn to greys */
+function printBW(){return ex.classList.contains('bw')}
+function setPrint(m){ex.classList.toggle('bw',m==='bw');$$('#pvMode button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.pm===m))});try{localStorage.setItem('leon-print',m)}catch(e){}if(ex.classList.contains('pvon'))fit()}
+function grayIf(c){if(!printBW()||!c||!c.getContext)return c;var g=c.getContext('2d'),d=g.getImageData(0,0,c.width,c.height),a=d.data;
+  for(var i=0;i<a.length;i+=4){var y=Math.round(.299*a[i]+.587*a[i+1]+.114*a[i+2]);a[i]=a[i+1]=a[i+2]=y}g.putImageData(d,0,0);return c}
+$('#pvMode').addEventListener('click',function(e){var b=e.target.closest('button[data-pm]');if(b)setPrint(b.dataset.pm)});
+(function(){var m='c';try{m=localStorage.getItem('leon-print')||'c'}catch(e){}setPrint(m)})();
 async function pageCanvases0(){var pv=ex.classList.contains('pvon');ex.classList.remove('pvon');ex.classList.add('exporting');showSheets(true);
-  try{var L=buildPages(),out=[];fit();for(var i=0;i<L.length;i++)out.push(await sheetCanvas(L[i]));return out}
+  try{var L=buildPages(),out=[];fit();for(var i=0;i<L.length;i++)out.push(grayIf(await sheetCanvas(L[i])));return out}
   finally{ex.classList.remove('exporting');if(pv){ex.classList.add('pvon');buildPages()}else showSheets(false);fit()}}
 /* the green corner and the QR as ready-made pictures: Safari leaves inline SVGs blank when html2canvas draws them */
-function invFileName(ext){var no=($('.meta div:nth-child(2) input',sheet(S.kind)).value||'').replace(/[^0-9۰-۹]/g,'');return 'leon-gold-'+(S.kind==='retail'?'retail':'wholesale')+'-invoice'+(no?'-'+no:'')+'.'+ext}
+function invFileName(ext){var no=($('.meta div:nth-child(2) input',sheet(S.kind)).value||'').replace(/[^0-9۰-۹]/g,'');return 'leon-gold-'+(S.kind==='retail'?'retail':'wholesale')+'-invoice'+(no?'-'+no:'')+(printBW()?'-bw':'')+'.'+ext}
 function exportErr(err){var c=err&&err.code;setMsg(c==='declined'?'ذخیره لغو شد.':(c==='nolib'||c==='blob'||c==='nodl'||c==='unavailable'||c==='not_granted')?'ذخیره مستقیم در این نمایش ممکن نیست. از همین صفحه اسکرین‌شات بگیرید.':'ذخیره انجام نشد. از همین صفحه اسکرین‌شات بگیرید.')}
 function exportBtn(id,label,fn){$(id).addEventListener('click',async function(){if(saving)return;saving=true;var btns=[$('#pvSave'),$('#pvPdf')];btns.forEach(function(b){b.disabled=true});setMsg(label);
   try{var dl=null;try{dl=await window.claude.use('downloads')}catch(e){}if(!dl)throw {code:'nodl'};await fn(dl)}catch(err){exportErr(err)}finally{saving=false;btns.forEach(function(b){b.disabled=false})}})}
@@ -5791,6 +5814,9 @@ if(location.protocol==='file:')window.__leon={S:S,compute:compute,expSum:expSum,
 :root[data-theme][data-theme] body .export.pvon { background: var(--g-bg) !important; }
 /* the sales chart keeps a sensible height on a big screen */
 :root[data-theme][data-theme] body .dsales .dbars { height: clamp(140px, 22vh, 220px) !important; }
+:root[data-theme][data-theme] body .pvbar .btn { flex: none !important; width: auto !important; min-width: 72px; }
+/* black-and-white preview: what you see is the grey print */
+#export.bw.pvon .sheet { filter: grayscale(1); }
 </style>
 <script id="gallery-bar">/* GALLERY phone tab bar (sandbox): a dark pill bar with the four most used pages and the menu in the middle.
    It only presses the existing #nav buttons and #menuBtn, so every page keeps its own logic (and leaveGuard). */
