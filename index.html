@@ -499,7 +499,7 @@ body[data-view=home]::before{content:"";position:fixed;inset:0;z-index:-1;pointe
       '<button type="button" data-o="sync" style="all:unset;display:block;padding:10px 14px;cursor:pointer">همگام‌سازی با سرور</button>'+
       '<button type="button" data-o="exp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">خروجی کامل آفلاین</button>'+
       '<button type="button" data-o="imp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">ورود اطلاعات از فایل</button>'+
-      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-12-02 01:09</div></div>'+
+      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-12-02 01:53</div></div>'+
       '<input type="file" accept="application/json,.json" hidden>';
     var st=document.createElement('style');st.textContent='body:not(.noact) #offBadge,body.menu #offBadge,body:has(.modal) #offBadge,body:has(#lgSync) #offBadge{display:none}';document.head.appendChild(st);
     var m=b.children[1],inp=b.children[2];
@@ -1963,7 +1963,7 @@ function prodPick(i){computeStock();
    +'<input class="srch" type="search" placeholder="جست‌وجوی نام یا کد" aria-label="جست‌وجوی کالا"><div class="chips"><button class="chip" type="button" data-f="all" aria-pressed="true">همه‌ی کالاها</button><button class="chip" type="button" data-f="in" aria-pressed="false">فقط موجود</button></div><div class="list ppk-l"></div></div>';
   document.body.appendChild(m);var L=$('.ppk-l',m),q=$('input',m);
   var draw=function(){var t=fanum(q.value).toLowerCase();L.innerHTML=all.filter(function(p){var st=S.stock[p.id]||{q:0,g:0};return (!only||st.q>0)&&(!t||fanum(prodLabel(p)).toLowerCase().indexOf(t)>=0)}).map(function(p){var st=S.stock[p.id]||{q:0,g:0};
-    return '<button class="row" type="button" data-p="'+esc(p.id)+'"><span class="t">'+(p.photo?'<img class="thumb" src="'+esc(photoURL(p.photo))+'" alt="" loading="lazy">':'<i class="thumb ppk-no" aria-hidden="true"></i>')+esc(p.name)+(p.code?'<span class="badge">'+esc(toFa(fanum(p.code)))+'</span>':'')+(st.q>0?'':'<span class="badge lo">ناموجود</span>')+'</span>'
+    return '<button class="row" type="button" data-p="'+esc(p.id)+'"><span class="t">'+(p.photo?'<img class="thumb" src="'+esc(photoURL(pPhoto(p)))+'" alt="" loading="lazy">':'<i class="thumb ppk-no" aria-hidden="true"></i>')+esc(p.name)+(p.code?'<span class="badge">'+esc(toFa(fanum(p.code)))+'</span>':'')+(st.q>0?'':'<span class="badge lo">ناموجود</span>')+'</span>'
      +'<span class="s">'+esc([p.carat?'عیار '+fmt(Math.round(labOf(p.carat))):'',p.ajrat?'اجرت '+fmt(p.ajrat,2)+'٪':''].filter(Boolean).join(' · ')||' ')+'</span><span class="v">'+qtyHTML(st)+'</span></button>'}).join('')||'<div class="empty">کالایی پیدا نشد.</div>'};
   draw();q.addEventListener('input',draw);
   m.addEventListener('click',function(e){var c=e.target.closest('[data-f]');if(c){only=c.dataset.f==='in';$$('[data-f]',m).forEach(function(b){b.setAttribute('aria-pressed',String(b===c))});draw();return}
@@ -1981,6 +1981,8 @@ function computeStock(){var st={},mv={};
 /* product photos live in the artifact's asset store; the product row keeps only the asset id */
 var AP=null;function getAssets(){if(!AP)AP=Promise.resolve(window.claude&&window.claude.use?window.claude.use('assets'):null).catch(function(){return null});return AP}
 function photoURL(id){return id?(window.__leonBlobURL?window.__leonBlobURL(id):'/_blob/'+id):''}
+/* a product's dark-theme photo (studio, 2026-12-02: photoDark, on black and gold) shows in the dark theme; the light one otherwise */
+function pPhoto(p){return document.documentElement.dataset.theme==='dark'&&p.photoDark?p.photoDark:p.photo}
 async function shrink(file){try{var bmp=await createImageBitmap(file),s=Math.min(1,1200/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');
   c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
   var b=await new Promise(function(r){c.toBlob(r,'image/jpeg',0.85)});return b||file}catch(e){return file}}
@@ -2021,7 +2023,7 @@ function pGroups(p){return (p.tags||[]).map(vtagName).filter(Boolean)}
 function pUnset(p){return !pGroups(p).length&&!p.cat}
 function supBits(p){var sp=supOf(p);return [sp&&sp.name?'تأمین‌کننده: '+sp.name:'',p.buyAjrat!=null?'اجرت دریافتی '+fmt(p.buyAjrat,2)+'٪':'',p.payAjrat!=null?'اجرت پرداختی '+fmt(p.payAjrat,2)+'٪':'']}
 function prodRow(p){var s=S.stock[p.id]||{q:0,g:0};
-  return '<button class="row" data-act="prod" data-id="'+esc(p.id)+'"><span class="t">'+(p.photo?'<img class="thumb" src="'+esc(photoURL(p.photo))+'" alt="" loading="lazy">':'')+esc(p.name)+(p.code?'<span class="badge">'+esc(toFa(fanum(p.code)))+'</span>':'')+(isNeg(p)?'<span class="badge lo">منفی</span>':isLow(p)?'<span class="badge lo">کم‌موجودی</span>':'')+(pUnset(p)?'<span class="badge lo">گروه و دسته تعیین نشده</span>':'')+'</span>'
+  return '<button class="row" data-act="prod" data-id="'+esc(p.id)+'"><span class="t">'+(p.photo?'<img class="thumb" src="'+esc(photoURL(pPhoto(p)))+'" alt="" loading="lazy">':'')+esc(p.name)+(p.code?'<span class="badge">'+esc(toFa(fanum(p.code)))+'</span>':'')+(isNeg(p)?'<span class="badge lo">منفی</span>':isLow(p)?'<span class="badge lo">کم‌موجودی</span>':'')+(pUnset(p)?'<span class="badge lo">گروه و دسته تعیین نشده</span>':'')+'</span>'
   +'<span class="s">'+esc([pGroups(p).join('، '),p.cat,p.carat?'عیار '+fmt(Math.round(labOf(p.carat))):'',p.unitW?'هر عدد '+fmt(p.unitW,3)+' گرم':'',p.ajrat?'اجرت '+fmt(p.ajrat,2)+'٪':''].concat(supBits(p)).filter(Boolean).join(' · ')||' ')+'</span><span class="v">'+(s.q>0||s.g>0.0005?qtyHTML(s):isNeg(p)?qtyHTML(s):'<span class="qty">ناموجود</span>')+'</span></button>'}
 /* inventory sort: name, availability (in stock first), ajrat %, stock weight; tapping the active one flips the order */
 var SORTS=[['name','نام'],['stock','موجود بودن'],['aj','درصد اجرت'],['w','وزن']];
@@ -2093,7 +2095,7 @@ function vProduct(){
   var p=prodById(S.param);if(!p){back();return}var s=S.stock[p.id]||{q:0,g:0},m=S.mv[p.id]||[];
   setTop(p.name,[p.code?'کد '+toFa(fanum(p.code)):'',p.cat].filter(Boolean).join(' · '),true);
   main.innerHTML='<div class="kpis flat"><div class="kpi"><small>موجودی (عدد)</small><b>'+fmt(s.q)+'</b>'+(p.minQ?'<span class="sub">حداقل '+fmt(p.minQ)+'</span>':'')+'</div><div class="kpi"><small>موجودی (گرم)</small><b>'+fmt(s.g,3)+'</b>'+((p.carat||p.ajrat)?'<span class="sub">'+[p.carat?'عیار '+fmt(Math.round(labOf(p.carat))):'',p.ajrat?'اجرت '+fmt(p.ajrat,2)+'٪':''].filter(Boolean).join(' · ')+'</span>':'')+'</div></div>'
-  +(p.photo?'<img class="pimg" src="'+esc(photoURL(p.photo))+'" alt="'+esc(p.name)+'">':'')
+  +(p.photo?'<img class="pimg" src="'+esc(photoURL(pPhoto(p)))+'" alt="'+esc(p.name)+'">':'')
   +(isLow(p)?'<div class="warn">موجودی این کالا به حداقل رسیده است.</div>':'')
   +(function(){var sp=supOf(p);return '<section class="sec"><h2>گروه، دسته، تأمین‌کننده و اجرت</h2><div class="paygrid">'
     +'<div><small>گروه</small><b>'+esc(pGroups(p).join('، ')||'تعیین نشده')+'</b></div>'
@@ -5362,7 +5364,7 @@ function viewMode(){document.body.classList.add('viewmode');var sp=document.getE
 $('#lockBtn').addEventListener('click',function(){leaveGuard(lockAsk)});
 (function(){var b=$('#themeBtn'),SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>',MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></svg>';
   var paint=function(){var d=document.documentElement.dataset.theme==='dark';b.innerHTML=d?SUN:MOON;b.setAttribute('aria-label',d?'حالت روشن':'حالت تاریک');b.title=d?'حالت روشن':'حالت تاریک'};paint();
-  b.addEventListener('click',function(){var d=document.documentElement.dataset.theme!=='dark';document.documentElement.dataset.theme=d?'dark':'light';try{localStorage.setItem('leon-theme',d?'dark':'light')}catch(e){}paint()})})();
+  b.addEventListener('click',function(){var d=document.documentElement.dataset.theme!=='dark';document.documentElement.dataset.theme=d?'dark':'light';try{localStorage.setItem('leon-theme',d?'dark':'light')}catch(e){}paint();if(S.view==='products'||S.view==='product')render()})})(); // the products' photos follow the theme (pPhoto)
 // tests open index.html as a file and reach the ledger's own sums through this; the published app never has it
 if(location.protocol==='file:')window.__leon={S:S,compute:compute,expSum:expSum,metrics:metrics,openNewInvoice:openNewInvoice,go:go,saveSet:saveSet,todayD:todayD,jdate:jdate};
 })();
