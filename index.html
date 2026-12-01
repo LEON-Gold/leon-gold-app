@@ -497,7 +497,7 @@ body[data-view=home]::before{content:"";position:fixed;inset:0;z-index:-1;pointe
       '<button type="button" data-o="sync" style="all:unset;display:block;padding:10px 14px;cursor:pointer">همگام‌سازی با سرور</button>'+
       '<button type="button" data-o="exp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">خروجی کامل آفلاین</button>'+
       '<button type="button" data-o="imp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">ورود اطلاعات از فایل</button>'+
-      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-12-01 23:42</div></div>'+
+      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-12-02 00:14</div></div>'+
       '<input type="file" accept="application/json,.json" hidden>';
     var st=document.createElement('style');st.textContent='body:not(.noact) #offBadge,body.menu #offBadge,body:has(.modal) #offBadge,body:has(#lgSync) #offBadge{display:none}';document.head.appendChild(st);
     var m=b.children[1],inp=b.children[2];
@@ -5762,6 +5762,35 @@ if(location.protocol==='file:')window.__leon={S:S,compute:compute,expSum:expSum,
   body.noact:not(.menu) .fab { bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important; }
   body.noact:not(.menu) #offBadge { bottom: calc(78px + env(safe-area-inset-bottom, 0px)) !important; }
 }
+
+/* desktop: use the width (owner, 2026-12-01: «دوست ندارم انقدر فضای خالی باشه») — content up to 1760 px, home cards packed */
+@media (min-width: 1100px) {
+  html body #main { max-width: 1760px !important; margin-left: max(24px, (100vw - var(--side) - 1760px) / 2) !important; margin-right: calc(var(--side) + max(24px, (100vw - var(--side) - 1760px) / 2)) !important; }
+  html body .top .in { max-width: 1760px !important; }
+  .dash { grid-auto-flow: row dense; }
+}
+@media (min-width: 1500px) {
+  body:is([data-view=parties], [data-view=invoices], [data-view=orders], [data-view=settlements], [data-view=products], [data-view=expenses], [data-view=log]) .list { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}
+@media (min-width: 900px) {
+  .dash > .dsales { align-self: start; }
+  .dash > .dside { grid-row: span 3; }
+}
+@media (min-width: 900px) { .dash > .dlist + .dlist + .dlist { grid-column: span 8; } }
+/* a long number shrinks to its tile instead of being cut (mithqal price in rial) */
+:root[data-theme][data-theme] body .kpi { container-type: inline-size; }
+:root[data-theme][data-theme] body .kpi b { font-size: clamp(13px, 11.5cqi, 22px) !important; }
+
+/* invoice preview bars: quiet surface bars, not gold bands (owner, 2026-12-02: «حاشیه های طلایی خوب نیست») */
+:root[data-theme][data-theme] body :is(.pvbar, .pvfoot) { background: var(--g-surface) !important; color: var(--g-text) !important; border: 0 !important; box-shadow: 0 1px 0 var(--g-border), var(--g-shadow) !important; font-family: var(--g-font); }
+:root[data-theme][data-theme] body .pvfoot { box-shadow: 0 -1px 0 var(--g-border), var(--g-shadow) !important; }
+:root[data-theme][data-theme] body .pvbar b { color: var(--g-text) !important; font-weight: 700; }
+:root[data-theme][data-theme] body :is(.pvbar, .pvfoot) .btn:not(.pri) { background: var(--g-surface) !important; color: var(--g-text) !important; border: 1px solid var(--g-border) !important; }
+:root[data-theme][data-theme] body .pvfoot .btn.pri { background: var(--g-primary) !important; color: var(--g-on-primary) !important; border: 0 !important; }
+:root[data-theme][data-theme] body .pvfoot .msg { color: var(--g-text-2-strong) !important; }
+:root[data-theme][data-theme] body .export.pvon { background: var(--g-bg) !important; }
+/* the sales chart keeps a sensible height on a big screen */
+:root[data-theme][data-theme] body .dsales .dbars { height: clamp(140px, 22vh, 220px) !important; }
 </style>
 <script id="gallery-bar">/* GALLERY phone tab bar (sandbox): a dark pill bar with the four most used pages and the menu in the middle.
    It only presses the existing #nav buttons and #menuBtn, so every page keeps its own logic (and leaveGuard). */
