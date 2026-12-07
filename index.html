@@ -499,7 +499,7 @@ body[data-view=home]::before{content:"";position:fixed;inset:0;z-index:-1;pointe
       '<button type="button" data-o="sync" style="all:unset;display:block;padding:10px 14px;cursor:pointer">همگام‌سازی با سرور</button>'+
       '<button type="button" data-o="exp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">خروجی کامل آفلاین</button>'+
       '<button type="button" data-o="imp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">ورود اطلاعات از فایل</button>'+
-      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-12-02 01:53</div></div>'+
+      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-12-07 12:01</div></div>'+
       '<input type="file" accept="application/json,.json" hidden>';
     var st=document.createElement('style');st.textContent='body:not(.noact) #offBadge,body.menu #offBadge,body:has(.modal) #offBadge,body:has(#lgSync) #offBadge{display:none}';document.head.appendChild(st);
     var m=b.children[1],inp=b.children[2];
@@ -1209,6 +1209,14 @@ body.noact{padding-bottom:24px}
 .pdfsheet .ps-ft{margin:22px 32px 0;font-size:11px;color:var(--dk-text, #6a7468);border-top:1px solid var(--line);padding-top:8px}
 .logv{display:grid;gap:6px;justify-items:end}
 .btn.dng{border-color:#b3392a;color:var(--dk-text, #b3392a)}
+.plhero{display:grid;justify-items:center;gap:2px;text-align:center;padding:18px 14px}
+.plhero>small{font-size:12.5px;color:var(--muted,#6a7468)}
+.plhero>b{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink,#0f271a)}
+.plhero>b small{font-size:13px;font-weight:600}
+.plhero>span{font-size:12.5px;color:var(--muted,#6a7468)}
+.plhero .neg,.stm .neg{color:#b5452f}
+.stm .r .d{display:block;font-size:11px;opacity:.7;font-weight:400}
+.stm .r.plt{background:color-mix(in srgb,var(--gold,#bd9747) 10%,transparent)}
 .stm{display:grid;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
 .stm .r{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 12px;border-top:1px solid var(--line);font-size:12.5px;align-items:center}
 .stm .r:first-child{border-top:0}
@@ -4328,6 +4336,34 @@ function stRow(l,v,u,strong){return '<div class="r"><span>'+esc(l)+'</span><span
 function kpiT(l,v,sub){return '<div class="kpi"><small>'+esc(l)+'</small><b>'+v+'</b><span class="sub">'+sub+'</span></div>'}
 function chg(a,b,word){if(!(b>0.0005))return '';var d=(a-b)/b*100;if(Math.abs(d)<0.5)return 'مثل '+word;return (d>0?'▲ ':'▼ ')+fmt(Math.abs(d))+'٪ '+(d>0?'بیشتر از ':'کمتر از ')+word}
 
+/* ---------- profit and loss (owner 2026-12-07: «بخش سود گزارش رو مثل ولور کن»): one total for the period (rials + gold), then a
+   rial card and a gold card, each line on its own and each total also shown in the other unit. Rials: retail profit, gold
+   bought from parties (money out) and sold to them (money in), rial costs. Gold: wholesale profit (sales above the buying
+   wage, minus sales below it, minus the profit given back on returns), the gold bought and sold, gold costs. Rials and grams
+   are turned into each other only at the period's average gold price (the daily prices; else the invoices' prices; else today's). */
+function plAvgPrice(s,e){var L=[];
+  S.prices.forEach(function(x){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(x.id||''),gp=+x.gp||0;if(!m||!gp)return;var d=g2d(+m[1],+m[2],+m[3]);if(d>=s&&d<=e)L.push(gp)});
+  if(!L.length)S.invoices.forEach(function(i){var d=invDay(i),gp=+i.gp||0;if(gp&&d>=s&&d<=e)L.push(gp)});
+  if(!L.length){var t=todayPrice();if(t&&+t.gp)L.push(+t.gp)}
+  return L.length?L.reduce(function(a,b){return a+b},0)/L.length:0}
+function plCalc(P,M,X){var T={buyR:0,buyG:0,sellR:0,sellG:0};
+  S.invoices.forEach(function(i){var d=invDay(i),t=i.trade;if(d<P.s||d>P.e||!t||!t.type||t.u)return;var w=+t.w||0,a=+t.amount||0;
+    if(t.type==='buy'){T.buyR+=a;T.buyG+=w}else if(t.type==='sell'){T.sellR+=a;T.sellG+=w}});
+  T.price=plAvgPrice(P.s,P.e);T.r=Math.round(M.profR-T.buyR+T.sellR-X.r);T.g=Math.round((M.profit+T.buyG-T.sellG-X.g)*1000)/1000;
+  T.rInG=T.price?T.r/T.price:0;T.gInR=Math.round(T.g*T.price);T.totR=T.r+T.gInR;T.totG=T.price?T.g+T.r/T.price:T.g;return T}
+function plHTML(P,M,X){var T=plCalc(P,M,X),word=function(v){return v<0?'زیان':'سود'};
+  var sg=function(v,u){return '<span class="'+(v<0?'neg':'')+'"><bdi dir="ltr">'+(v<0?'−':'')+(u==='g'?gr(Math.abs(v)):fmt(Math.abs(v)))+'</bdi> <small>'+(u==='g'?'گرم':'ریال')+'</small></span>'};
+  var row=function(l,v,u,sub){return '<div class="r"><span>'+esc(l)+(sub?'<small class="d">'+esc(sub)+'</small>':'')+'</span><span class="a u">'+sg(v,u)+'</span></div>'};
+  var tot=function(l,v,u,alt,au){return '<div class="r plt"><span><b>'+esc(l)+'</b></span><span class="a u"><b>'+sg(v,u)+'</b>'+(T.price?'<small class="d">برابر '+sg(alt,au)+'</small>':'')+'</span></div>'};
+  var rr=row('سود خرده‌فروشی',M.profR,'r','درصد سود فاکتورها')+(T.buyR?row('خرید طلا از طرف‌حساب‌ها (پرداخت ریالی)',-T.buyR,'r'):'')+(T.sellR?row('فروش طلا به طرف‌حساب‌ها (دریافت ریالی)',T.sellR,'r'):'')+(X.r?row('هزینه‌های ریالی مغازه',-X.r,'r'):'');
+  var gg=row('سود فروش عمده',M.gain,'g','اجرت فروش بالاتر از اجرت خرید')+(M.loss?row('ضرر (فروش زیر اجرت خرید)',-M.loss,'g'):'')+(M.retM?row('سود برگشتی مرجوعی‌ها',-M.retM,'g'):'')
+    +(T.buyG?row('طلای خریداری‌شده از طرف‌حساب‌ها',T.buyG,'g','عیار ۷۵۰'):'')+(T.sellG?row('طلای فروخته‌شده به طرف‌حساب‌ها',-T.sellG,'g'):'')+(X.g?row('هزینه‌های طلایی مغازه',-X.g,'g'):'');
+  return '<section class="sec plhero"><small>'+word(T.totR)+' کل این بازه (ریالی + طلایی)</small><b class="'+(T.totR<0?'neg':'')+'"><bdi dir="ltr">'+(T.totR<0?'−':'')+fmt(Math.abs(T.totR))+'</bdi> <small>ریال</small></b>'
+    +'<span>برابر <bdi dir="ltr">'+(T.totG<0?'−':'')+gr(Math.abs(T.totG))+'</bdi> گرم طلای ۱۸ عیار</span></section>'
+   +'<section class="sec"><h2>سود و زیان ریالی</h2><div class="stm">'+rr+tot(word(T.r)+' ریالی',T.r,'r',T.rInG,'g')+'</div></section>'
+   +'<section class="sec"><h2>سود و زیان طلایی</h2><div class="stm">'+gg+tot(word(T.g)+' طلایی',T.g,'g',T.gInR,'r')+'</div>'
+   +(M.noCost?'<p class="note">'+fmt(M.noCost)+' قلم فروش اجرت خرید ندارد و در سود حساب نشده. «اجرت خرید» را در کارت آن کالا بنویس؛ از سند دریافتی تأمین‌کننده هم خودکار پر می‌شود.</p>':'')
+   +'<p class="note">طلای خریداری‌شده سود طلایی است و پولی که برایش داده شده از سود ریالی کم شده. تبدیل ریال و گرم با میانگین قیمت '+(T.price?fmt(Math.round(T.price))+' ریال':'این بازه')+'.</p></section>'}
 function vReport(){var R=S.rp||(S.rp={k:'w',off:0}),P=period(R.k,R.off),M=metrics(P.s,P.e),Q=period(R.k,R.off-1),N=metrics(Q.s,Q.e),X=expSum(P.s,P.e),pw=R.k==='w'?'هفته قبل':'ماه قبل';
   setTop('گزارش فروش',P.label,false);
   var pl=M.profit>=0?'سود خالص':'ضرر خالص';
@@ -4336,13 +4372,11 @@ function vReport(){var R=S.rp||(S.rp={k:'w',off:0}),P=period(R.k,R.off),M=metric
    +'<section class="sec"><h2>فروش عمده</h2><div class="kpis flat">'
    +kpiT('فروش',gr(M.sale)+' گرم','عیار ۷۵۰، از '+fmt(M.inv)+' سند')+kpiT('مرجوعی مشتری',gr(M.ret)+' گرم',M.sale>0.0005?fmt(M.ret/M.sale*100,1)+'٪ از فروش':'—')
    +kpiT('فروش خالص',gr(M.net)+' گرم',chg(M.net,N.net,pw)||'فروش منهای مرجوعی')+kpiT(pl,gr(Math.abs(M.profit))+' گرم','اختلاف اجرت فروش و خرید')+'</div></section>'
-   +'<section class="sec"><h2>سود و ضرر (گرم ۷۵۰)</h2><div class="stm">'+stRow('سود فروش‌ها',gr(M.gain),'گرم')+stRow('ضرر (فروش زیر اجرت خرید)',gr(M.loss),'گرم')+stRow('سود برگشتی مرجوعی‌ها',gr(M.retM),'گرم')
-   +stRow(pl,gr(Math.abs(M.profit)),'گرم',1)+stRow('اجرت دریافتی از فروش',gr(M.wage),'گرم')+'</div>'
-   +(M.noCost?'<p class="note">'+fmt(M.noCost)+' قلم فروش اجرت خرید ندارد و در سود حساب نشده. «اجرت خرید» را در کارت آن کالا بنویس؛ از سند دریافتی تأمین‌کننده هم خودکار پر می‌شود.</p>':'')+'</section>'
+   +plHTML(P,M,X)
    +'<section class="sec"><h2>خرید عمده</h2><div class="stm">'+stRow('خرید از تأمین‌کننده',gr(M.buy),'گرم')+stRow('مرجوعی به تأمین‌کننده',gr(M.retSup),'گرم')+'</div></section>'
    +'<section class="sec"><h2>خرده‌فروشی</h2><div class="stm">'+stRow('تعداد فاکتور',fmt(M.retailN),'')+stRow('فروش',fmt(M.saleR),'ریال')+stRow('سود (درصد سود فاکتورها)',fmt(M.profR),'ریال')+'</div></section>'
    +'<section class="sec"><h2>طرف‌حساب‌ها</h2><div class="stm">'+stRow('طرف‌حساب جدید (اولین سند در این بازه)',fmt(M.newP),'نفر')+'</div></section>'
-   +(X.n?'<section class="sec"><h2>هزینه‌های مغازه</h2><div class="stm">'+stRow('هزینه‌ی طلایی',gr(X.g),'گرم')+stRow('سود عمده بعد از هزینه‌ی طلایی',gr(M.profit-X.g),'گرم',1)+stRow('هزینه‌ی ریالی',fmt(X.r),'ریال')+stRow('سود خرده بعد از هزینه‌ی ریالی',fmt(M.profR-X.r),'ریال',1)+'</div><p class="note">گرم و ریال جدا کم می‌شوند؛ هیچ‌کدام به دیگری تبدیل نمی‌شود. <button class="btn sm" data-act="tabto" data-t="expenses" type="button">ریز هزینه‌ها</button></p></section>':'');
+   +(X.n?'<p class="note"><button class="btn sm" data-act="tabto" data-t="expenses" type="button">ریز هزینه‌های مغازه</button></p>':'');
 }
 
 /* ---------- evaluation: one validated pair (green #376e5f gain/sales, amber #bd9747 loss/returns), values always printed too ---------- */
