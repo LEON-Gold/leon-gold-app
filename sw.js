@@ -1,7 +1,8 @@
 /* Keeps the app on the phone: network first so updates arrive when online, cache when offline.
    build.ps1 stamps VERSION so each build replaces the old cache. */
-var VERSION='5F117E1870A4',CACHE='leon-gold-'+VERSION,FILES=['./','index.html','manifest.webmanifest?v=2','icon-180.png?v=2','icon-512.png',
-  'lib/html2canvas.min.js','lib/jspdf.umd.min.js','lib/xlsx.full.min.js'];  // PDF and Excel, loaded only when used
+var VERSION='8A2C257BDA06',CACHE='leon-gold-'+VERSION,FILES=['./','index.html','manifest.webmanifest?v=2','icon-180.png?v=2','icon-512.png',
+  'lib/html2canvas.min.js','lib/jspdf.umd.min.js','lib/xlsx.full.min.js',  // PDF and Excel, loaded only when used
+  'silk/leaf.webp','silk/stage.webp','silk/stage-tall.webp','silk/stage-far.webp','silk/stage-light.webp','silk/stage-tall-light.webp','silk/stage-far-light.webp'];  // the pictures of the look
 self.addEventListener('install',function(e){e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(FILES)}).then(function(){return self.skipWaiting()}))});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k!==CACHE}).map(function(k){return caches.delete(k)}))}).then(function(){return self.clients.claim()}))});
 /* the public site's preview lives under site/ inside this scope: leave it to the network, so its photos and video
