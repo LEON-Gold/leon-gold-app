@@ -340,7 +340,7 @@ html[data-theme="light"] {
 
 /* the capsule at the foot of a phone's screen; the open item is the lowest layer, so its lens passes beneath the others (motion.js, lens) */
 .s-dock { position: fixed; z-index: 40; left: 12px; right: 12px; bottom: max(12px, calc(env(safe-area-inset-bottom) - 6px)); max-width: 520px; margin-inline: auto; box-sizing: border-box; display: flex; padding: 6px; border-radius: 999px;
-  background: linear-gradient(168deg, rgb(255 247 224 / .10), transparent 40%), var(--s-bar); -webkit-backdrop-filter: blur(16px) saturate(1.25); backdrop-filter: blur(16px) saturate(1.25); box-shadow: var(--s-edge), 0 14px 34px 6px var(--s-under); view-transition-name: s-dock; }
+  background: linear-gradient(168deg, rgb(255 247 224 / .10), transparent 40%), var(--s-bar); -webkit-backdrop-filter: blur(16px) saturate(1.25); backdrop-filter: blur(16px) saturate(1.25); box-shadow: var(--s-edge), 0 14px 34px 6px var(--s-under); }
 .s-dock > * { position: relative; isolation: isolate; flex: 1; min-width: 0; min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 0; border: 0; border-radius: 999px; background: none; color: var(--g-text-2); font: 500 11.5px/1.6 var(--g-font); text-decoration: none; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .s-dock svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .s-dock > [aria-current="page"] { z-index: -1; color: var(--s-lens-ink); }
@@ -349,17 +349,19 @@ html[data-theme="light"] {
 @media (min-width: 900px) { .s-dock { display: none; } }
 
 /* the opening screen: a line of gold draws the leaf, it grows from its foot, the name appears. Only CSS: it leaves by itself even
-   without a script. Every page has it, at the first visit and at every reload; a page opened from inside the site has not (html.s-inside) */
-.s-splash { position: fixed; inset: 0; z-index: 999; display: grid; place-content: center; justify-items: center; gap: 24px; --h: clamp(260px, 44vh, 420px); background: var(--g-bg) var(--s-stage) center / cover; animation: s-gone .55s ease 2.15s both; user-select: none; -webkit-user-select: none; }
+   without a script. Every page has it, at the first visit and at every reload; a page opened from inside the site has not (html.s-inside).
+   --s-tempo: how slow it runs; every time of it is a multiple of this one number (1 was too fast: owner, 2026-12-26). The ledger reads it too */
+:root { --s-tempo: 1.6; }
+.s-splash { position: fixed; inset: 0; z-index: 999; display: grid; place-content: center; justify-items: center; gap: 24px; --h: clamp(260px, 44vh, 420px); background: var(--g-bg) var(--s-stage) center / cover; animation: s-gone calc(var(--s-tempo) * .55s) ease calc(var(--s-tempo) * 2.15s) both; user-select: none; -webkit-user-select: none; }
 .s-splash::before { content: ""; position: absolute; inset: 0; background: var(--s-shade); }
 .s-splash > * { position: relative; }
 .s-splash-leaf { position: relative; height: var(--h); aspect-ratio: 423 / 1000; }
 .s-splash-leaf :is(i, svg) { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; overflow: visible; }
 /* its shadow comes when it has grown: a shadow cut at the growing edge would show as a dark band */
-.s-splash-leaf::before { content: ""; position: absolute; inset: 0; background: var(--s-leaf) center / 100% 100% no-repeat; filter: drop-shadow(0 26px 26px rgb(0 0 0 / .5)); animation: s-fade .6s ease 1.45s both; }
-.s-splash-leaf i { background: var(--s-leaf) center / 100% 100% no-repeat; animation: s-grow 1.15s cubic-bezier(.5, 0, .2, 1) .55s both; }
-.s-splash-leaf path { fill: none; stroke: var(--g-champagne); stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 1; animation: s-draw 1.05s cubic-bezier(.6, 0, .2, 1) both, s-gone .6s ease 1.15s forwards; }
-.s-splash b { font: 300 30px/1.4 var(--g-font); background: var(--s-word); -webkit-background-clip: text; background-clip: text; color: transparent; animation: s-up .8s var(--g-ease) 1.05s both; }
+.s-splash-leaf::before { content: ""; position: absolute; inset: 0; background: var(--s-leaf) center / 100% 100% no-repeat; filter: drop-shadow(0 26px 26px rgb(0 0 0 / .5)); animation: s-fade calc(var(--s-tempo) * .6s) ease calc(var(--s-tempo) * 1.45s) both; }
+.s-splash-leaf i { background: var(--s-leaf) center / 100% 100% no-repeat; animation: s-grow calc(var(--s-tempo) * 1.15s) cubic-bezier(.5, 0, .2, 1) calc(var(--s-tempo) * .55s) both; }
+.s-splash-leaf path { fill: none; stroke: var(--g-champagne); stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 1; animation: s-draw calc(var(--s-tempo) * 1.05s) cubic-bezier(.6, 0, .2, 1) both, s-gone calc(var(--s-tempo) * .6s) ease calc(var(--s-tempo) * 1.15s) forwards; }
+.s-splash b { font: 300 30px/1.4 var(--g-font); background: var(--s-word); -webkit-background-clip: text; background-clip: text; color: transparent; animation: s-up calc(var(--s-tempo) * .8s) var(--g-ease) calc(var(--s-tempo) * 1.05s) both; }
 .s-skip .s-splash { animation: s-gone .28s ease both; }
 .s-inside .s-splash { display: none; }
 @keyframes s-gone { to { opacity: 0; visibility: hidden; } }
@@ -379,19 +381,34 @@ html[data-theme="light"] {
 .s-open > .s-open { animation: s-fade .4s cubic-bezier(.35, 0, .25, 1) backwards, s-settle .62s cubic-bezier(.22, 1, .36, 1) backwards; }
 .s-open > :first-child { --s-late: 0ms; } .s-open > :nth-child(2) { --s-late: 45ms; } .s-open > :nth-child(3) { --s-late: 90ms; } .s-open > :nth-child(n+4) { --s-late: 135ms; }
 
-/* one page dissolves into the next: the old one stays whole until the new one has covered it, and the new one settles from below (from above
-   after «back»); bars and menus stand still in front */
+/* from one page of the site to another, in one movement (lib/open.ts runs it): the silk stands still, what was read leaves at once, what comes
+   fades in and settles from below (from above after «back»), and the capsule menu stays in front. The old page is held (html.s-wait) until the
+   new one has something to show, so an empty page never comes in between. Each page is one picture of what is on the screen, over the same silk;
+   only the old menu is a picture of its own (s-dock, named when it leaves). The old <main> must not be: Safari then takes a picture of its whole
+   length, and of a long page it gets none, which showed as a second of empty silk */
 @view-transition { navigation: auto; }
-::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
-::view-transition-new(root) { animation: s-fade .42s cubic-bezier(.35, 0, .25, 1) both, s-settle .62s cubic-bezier(.22, 1, .36, 1) both; mix-blend-mode: normal; }
-.s-back::view-transition-new(root) { animation-name: s-fade, s-settle-down; }
-/* a browser that cannot do that by itself (iPhone before iOS 18.2): the new page fades in and settles alone (html.s-enter, lib/open.ts) */
-.s-enter main { animation: s-fade .42s cubic-bezier(.35, 0, .25, 1) backwards, s-settle .62s cubic-bezier(.22, 1, .36, 1) backwards; }
-.s-enter.s-back main { animation-name: s-fade, s-settle-down; }
-::view-transition-group(s-dock) { animation: none; border-radius: 999px; }
-::view-transition-old(s-dock) { display: none; }
-::view-transition-new(s-dock) { animation: none; }
-@media (prefers-reduced-motion: reduce) { ::view-transition-new(root) { animation: s-fade .12s both !important; } .s-open, .s-open > *, .s-enter main { animation: none !important; } }
+::view-transition { background: var(--s-shade), var(--s-stage-far) center / cover, var(--g-bg); } /* the silk between the two pages; and silk, not black, should a busy phone have no picture of the old one */
+::view-transition-group(*) { animation: none; }
+::view-transition-old(*), ::view-transition-new(*) { mix-blend-mode: normal; }
+::view-transition-old(root) { animation: s-out .22s ease both; }
+::view-transition-new(root) { animation: s-fade .42s cubic-bezier(.35, 0, .25, 1) both; }
+::view-transition-group(s-dock) { border-radius: 999px; }
+::view-transition-old(s-dock) { animation: s-out .1s .34s both; }
+/* the browser gives the picture of the old menu that menu's blur: it would blur the words of the new menu beneath it */
+::view-transition-group(s-dock) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.s-inside .s-pill { animation-delay: 0s; }
+.s-wait::view-transition-old(root), .s-wait::view-transition-old(s-dock) { animation: s-stay 1.6s both; }
+.s-wait::view-transition-new(root) { animation: none; opacity: 0; }
+/* the same wait in a browser that cannot dissolve pages by itself (iPhone before iOS 18.2); should no script answer, the page shows itself */
+.s-wait main { animation: s-late 1.6s both; }
+@keyframes s-out { to { opacity: 0; } }
+@keyframes s-stay { from, to { opacity: 1; } }
+@keyframes s-late { from, 99% { opacity: 0; } to { opacity: 1; } }
+/* the way to a part of the page (#order): straight there when a page opens with it, a glide after a tap (app/globals.css) */
+html.s-land { scroll-behavior: auto; }
+/* Safari holds a page still against moving parts by scrolling it: not while <main> settles or the page is held at its place */
+html:is(.s-land, .s-still) { overflow-anchor: none; }
+@media (prefers-reduced-motion: reduce) { ::view-transition-new(root) { animation: s-fade .12s both !important; } .s-open, .s-open > * { animation: none !important; } }
 
 /* the leaf of gold with a passing light, the dust around it, and the small pills of glass beside it */
 .s-leaf { display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; }
@@ -609,7 +626,7 @@ html[data-theme="light"] {
       '<button type="button" data-o="sync" style="all:unset;display:block;padding:10px 14px;cursor:pointer">همگام‌سازی با سرور</button>'+
       '<button type="button" data-o="exp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">خروجی کامل آفلاین</button>'+
       '<button type="button" data-o="imp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">ورود اطلاعات از فایل</button>'+
-      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-12-26 13:52</div></div>'+
+      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-12-26 15:12</div></div>'+
       '<input type="file" accept="application/json,.json" hidden>';
     var st=document.createElement('style');st.textContent='body:not(.noact) #offBadge,body.menu #offBadge,body:has(.modal) #offBadge,body:has(#lgSync) #offBadge{display:none}';document.head.appendChild(st);
     var m=b.children[1],inp=b.children[2];
@@ -2480,12 +2497,12 @@ function setTop(title,sub,backBtn){
   $('#dot').className='dot'+(S.db?'':' off');$('#dot').title=S.db?'متصل':'ذخیره‌سازی غیرفعال';$('#dot').setAttribute('aria-label',S.db?'ذخیره‌سازی فعال است':'ذخیره‌سازی غیرفعال است');
 }
 var lastVK='',vinT=0;
-/* the opening screen leaves when the ledger is ready and its drawing (2.1 s; under «reduce motion» a still leaf, 1.2 s) is done; a touch or a key ends it at once. Browsers run by a test skip it. */
+/* the opening screen leaves when the ledger is ready and its drawing (2.1 s times --s-tempo, the same number that slows the drawing itself, offline/silk/glass.css; under «reduce motion» a still leaf, 1.2 s) is done; a touch or a key ends it at once. Browsers run by a test skip it. */
 function splashOff(){
   var sp=document.getElementById('splash');if(!sp||sp.dataset.ready)return;sp.dataset.ready=1;
   if(navigator.webdriver){sp.remove();return}
-  var still=matchMedia('(prefers-reduced-motion: reduce)').matches,paint=performance.getEntriesByType('paint')[0],gone=false,go=function(){if(gone)return;gone=true;sp.classList.add('off');setTimeout(function(){sp.remove()},320)};
-  addEventListener('pointerdown',go,{once:true,capture:true});addEventListener('keydown',go,{once:true,capture:true});setTimeout(go,Math.max(0,(paint?paint.startTime:0)+(still?1200:2100)-performance.now()))}
+  var still=matchMedia('(prefers-reduced-motion: reduce)').matches,paint=performance.getEntriesByType('paint')[0],tempo=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s-tempo'))||1,gone=false,go=function(){if(gone)return;gone=true;sp.classList.add('off');setTimeout(function(){sp.remove()},320)};
+  addEventListener('pointerdown',go,{once:true,capture:true});addEventListener('keydown',go,{once:true,capture:true});setTimeout(go,Math.max(0,(paint?paint.startTime:0)+(still?1200:2100*tempo)-performance.now()))}
 function render(){
   /* no copy of the old page is animated (owner, 2026-12-01: too heavy): the new page fades in and its panes settle (#main.vin) */
   splashOff();
@@ -3522,7 +3539,9 @@ var MORPH = (function () {
   };
   const after = el => {
     const box = old; old = null; if (!box) return false; if (!el) { box.remove(); return true; }
-    const go = box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: E, fill: "forwards" }); go.onfinish = go.oncancel = () => box.remove();
+    // the new page's own parts (.s-open) would move once more under this move: they are at their place already
+    if (el.getAnimations) el.getAnimations({ subtree: true }).forEach(a => { if (/^s-(fade|settle)$/.test(a.animationName)) a.finish(); });
+    const go = box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: E, fill: "forwards" }); go.onfinish = go.oncancel = () => box.remove();
     el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: E }); let n = 0;
     for (const c of (el.children.length > 1 ? el : el.firstElementChild || el).children) if (n < 10 && c.offsetHeight && getComputedStyle(c).position !== "fixed") c.animate([{ transform: "translateY(14px)" }, { transform: "none" }], { duration: 620, delay: n++ * 26, easing: "cubic-bezier(.22,1,.36,1)", fill: "backwards" });
     return true;
@@ -5470,13 +5489,16 @@ html[data-theme][data-theme] .phero .stats small{color:#cfc3a1!important}
 // SILK, the shared movements (first made for LABS). Pure functions without any page's parts in them; the ledger gets a copy without «export».
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.hidden || !document.documentElement.animate;
 
+// a page that is only just coming in (html.s-wait, html.s-land: ../../lib/open.ts) puts itself in order without a show
+const arriving = c => document.documentElement.classList.contains(c);
+
 /** the lens of a menu springs from where it is to the item that opens: long and flat on its way, a little too far (never over 13 px), then at rest.
     nav: the menu; sel: the open item. Returns a function that stops watching. */
 function lens(nav, sel = '[aria-current="page"]') {
   const at = () => { const a = nav.querySelector(sel); if (!a || !a.offsetWidth) return null; const m = new DOMMatrix(getComputedStyle(a, "::before").transform); return { a, x: a.offsetLeft + a.offsetWidth / 2, y: a.offsetTop + a.offsetHeight / 2, e: m.e, f: m.f }; };
   let last = at();
   const move = () => {
-    const now = at(), was = last; if (!now) return; if (was && now.a === was.a) { last = now; return; } last = now; if (!was || calm()) return;
+    const now = at(), was = last; if (!now) return; if (was && now.a === was.a) { last = now; return; } last = now; if (!was || calm() || arriving("s-land")) return;
     const dx = was.x + was.e - now.x, dy = was.y + was.f - now.y, d = Math.hypot(dx, dy); if (d < 1) return;
     const past = Math.min(.15, 13 / d), z = -Math.log(past) / Math.hypot(Math.PI, Math.log(past)), T = 820, W = 13.5, wd = W * Math.sqrt(1 - z * z), flat = Math.abs(dx) > Math.abs(dy), far = Math.min(1, d / 110), N = 48;
     const p = t => 1 - Math.exp(-z * W * t) * (Math.cos(wd * t) + z * W / wd * Math.sin(wd * t)), top = W * Math.exp(-z / Math.sqrt(1 - z * z) * Math.acos(z));
@@ -5489,7 +5511,7 @@ function lens(nav, sel = '[aria-current="page"]') {
 
 /** something on the page changes in place (another category, another month): the new content fades in and settles. The same movement as .s-open. */
 function settle(el) {
-  if (!el || calm()) return;
+  if (!el || calm() || arriving("s-wait")) return;
   el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, easing: "cubic-bezier(.35, 0, .25, 1)" });
   el.animate([{ transform: "translateY(14px)" }, { transform: "none" }], { duration: 560, easing: "cubic-bezier(.22, 1, .36, 1)" });
 }
