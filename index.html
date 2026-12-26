@@ -445,7 +445,9 @@ body[data-view=home]::before{content:"";position:fixed;inset:0;z-index:-1;pointe
   // an expired login (a new password, or 180 days) signs in again and keeps the outbox and the data as they are.
   // Changes still waiting here belong to whoever made them: a limited user may not send the ones of a full user (the server would
   // leave them out and they would be lost), so that sign-in waits until the full user has signed in and sent them
-  async function relogin(u,p){
+  var signing=false;
+  async function relogin(u,p){signing=true;try{return await signAgain(u,p)}finally{signing=false}}
+  async function signAgain(u,p){
     var r=await api('/api/login',{method:'POST',json:{u:u,p:p,device:navigator.platform+' '+(navigator.maxTouchPoints?'touch':'')}});
     var me=String(u).replace(/\s+/g,' ').trim().toLowerCase(),n=Object.keys(obox).filter(function(k){var b=obox[k].by;return (b==null?who():b)!==me}).length;
     if(n&&r.scope&&r.scope!=='all'&&(S.scope||'all')!==r.scope){var kept=S.token;S.token=r.token;try{await api('/api/logout',{method:'POST',json:{}})}catch(e){}S.token=kept;var h=new Error('held');h.held=n;throw h}
@@ -511,7 +513,7 @@ body[data-view=home]::before{content:"";position:fixed;inset:0;z-index:-1;pointe
       '<button type="button" data-o="sync" style="all:unset;display:block;padding:10px 14px;cursor:pointer">همگام‌سازی با سرور</button>'+
       '<button type="button" data-o="exp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">خروجی کامل آفلاین</button>'+
       '<button type="button" data-o="imp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">ورود اطلاعات از فایل</button>'+
-      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-12-26 10:57</div></div>'+
+      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-12-26 11:31</div></div>'+
       '<input type="file" accept="application/json,.json" hidden>';
     var st=document.createElement('style');st.textContent='body:not(.noact) #offBadge,body.menu #offBadge,body:has(.modal) #offBadge,body:has(#lgSync) #offBadge{display:none}';document.head.appendChild(st);
     var m=b.children[1],inp=b.children[2];
@@ -526,6 +528,11 @@ body[data-view=home]::before{content:"";position:fixed;inset:0;z-index:-1;pointe
       if(window.__leonSyncPanelPaint)window.__leonSyncPanelPaint()};
     window.__leonSyncPaint();
     document.body.appendChild(b)}
+  // the name the ledger is opened with here (S.user is the server's own name for the owner: it does not fit the ledger's password)
+  function ledgerName(){try{return localStorage.getItem('leon_user')||''}catch(e){return ''}}
+  // a device whose sign-in has ended says so by itself, once per opening of the page, when nothing else is open (2026-12-26: after a
+  // release every device had to sign in again, and the small badge alone was not seen)
+  var told=false;if(!VIEW)setInterval(function(){if(told||signing||document.hidden||!S.on||state!=='login'||document.querySelector('#gate,#entryForm,#lgSync,.modal'))return;told=true;syncPanel()},1500);
   function syncPanel(){
     var fa=function(x){return Number(x).toLocaleString('fa-IR')},esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return '&#'+c.charCodeAt(0)+';'})};
     var w=document.createElement('div');w.id='lgSync';
@@ -534,13 +541,13 @@ body[data-view=home]::before{content:"";position:fixed;inset:0;z-index:-1;pointe
     var btS='all:unset;box-sizing:border-box;text-align:center;cursor:pointer;padding:12px 16px;border-radius:12px;font-weight:700';
     function paint(){var i=window.__leonSync.info();
       var when=i.at?new Intl.DateTimeFormat('fa-IR',{dateStyle:'medium',timeStyle:'short'}).format(new Date(i.at)):'';
-      var st={off:'وصل نیست',busy:'در حال همگام‌سازی…',ok:'همگام است',wait:'اینترنت نیست؛ تغییرها روی همین دستگاه می‌مانند و بعداً فرستاده می‌شوند',err:'سرور جواب نداد',login:'ورود منقضی شده؛ دوباره وارد شوید'}[i.state];
+      var st={off:'وصل نیست',busy:'در حال همگام‌سازی…',ok:'همگام است',wait:'اینترنت نیست؛ تغییرها روی همین دستگاه می‌مانند و بعداً فرستاده می‌شوند',err:'سرور جواب نداد',login:'این دستگاه باید یک بار دوباره وارد شود'}[i.state];
       box.innerHTML='<h3 style="margin:0 0 6px;font-size:18px">همگام‌سازی با سرور</h3>'+
         '<p style="margin:0 0 12px;color:#4a5a50;font-size:13px;line-height:1.8">اطلاعات همه‌ی دستگاه‌ها روی یک سرور نگه داشته می‌شود و هر تغییر خودکار به بقیه می‌رسد. بدون اینترنت هم کار می‌کند.</p>'+
         (i.on
           ?'<div style="background:#f5f0e3;border-radius:10px;padding:10px 12px;line-height:2;font-size:14px">وضعیت: <b>'+st+'</b><br>کاربر: '+esc(i.user)+(when?'<br>آخرین همگام‌سازی: '+when:'')+(i.waiting?'<br>در صف ارسال: '+fa(i.waiting):'')+(i.refused?'<br>پذیرفته نشد (بخش بسته برای این کاربر): '+fa(i.refused):'')+'</div>'+
             (i.state==='login'
-              ?'<div style="margin-top:12px"><label style="font-size:13px">نام کاربری<input id="syN" autocapitalize="off" style="'+inS+'" value="'+esc(i.user)+'"></label>'+
+              ?'<div style="margin-top:12px"><p style="margin:0 0 8px;font-size:13px;line-height:1.8">همان نام و رمزی را بنویسید که دفتر را با آن باز می‌کنید. اطلاعات و تغییرهای این دستگاه سر جایش است.</p><label style="font-size:13px">نام کاربری<input id="syN" autocapitalize="off" style="'+inS+'" value="'+esc(ledgerName()||i.user)+'"></label>'+
                 '<label style="font-size:13px">رمز<input id="syP" type="password" autocapitalize="off" style="'+inS+'"></label>'+
                 '<p id="syE" style="color:#8a3b22;font-size:13px;margin:0 0 8px;min-height:1em"></p>'+
                 '<button data-s="re" style="'+btS+';display:block;width:100%;background:#0d3a2a;color:#f3ead0">ورود دوباره</button></div>'
@@ -567,7 +574,7 @@ body[data-view=home]::before{content:"";position:fixed;inset:0;z-index:-1;pointe
         if(!rn||!rp){re.textContent='نام کاربری و رمز را بنویسید.';return}
         e.target.textContent='در حال ورود…';
         try{await window.__leonSync.relogin(rn,rp);return paint()}
-        catch(x){re.textContent=x.held?fa(x.held)+' تغییرِ کاربر قبلی هنوز به سرور نرسیده. اول خود او یک بار این‌جا وارد شود.':x.login?'نام کاربری یا رمز درست نیست.':'به سرور وصل نشد. اینترنت را بررسی کنید.';e.target.textContent='ورود دوباره'}}
+        catch(x){re.textContent=x.held?fa(x.held)+' تغییرِ کاربر قبلی هنوز به سرور نرسیده. اول خود او یک بار این‌جا وارد شود.':x.login?'نام کاربری یا رمز درست نیست.':/ 429$/.test(x.message||'')?'چند بار اشتباه شد؛ ۱۵ دقیقه‌ی دیگر دوباره امتحان کنید.':'به سرور وصل نشد. اینترنت را بررسی کنید.';e.target.textContent='ورود دوباره'}}
       if(s==='go'){var u=box.querySelector('#syU').value,nm=box.querySelector('#syN').value,p=box.querySelector('#syP').value,er=box.querySelector('#syE');
         if(!/^https?:\/\/\S+$/.test(u.trim())||!nm||!p){er.textContent='آدرس سرور، نام کاربری و رمز را بنویسید.';return}
         e.target.textContent='در حال اتصال…';
@@ -3263,6 +3270,9 @@ async function pinHash(pin,salt,kdf){
    checked by the server there, and the whole ledger they may see is fetched before the page opens: never a half ledger. */
 async function gateServer(u,p){var L=window.__leonSync;if(!L||!L.info().limited||navigator.onLine===false)return false;
   try{await L.relogin(u,p);return L.info().state==='ok'}catch(e){return false}}
+/* the sign-in to the server has ended (a release of the server, a new password, 180 days): the right name and password were just
+   typed to open the ledger, so they sign the device in again too; if the server says no, the sync panel asks (offline/runtime.js) */
+async function healSync(u,p){var L=window.__leonSync;if(!L||!L.info().on)return;try{await L.now();if(L.info().state==='login')await L.relogin(u,p)}catch(e){}}
 function gateCheck(){var g=$('#gate'),cu=curUser();$('#lockBtn').hidden=!lockOn();$('#lockBtn').textContent='قفل';
   if(!isLocked()){if(g){g.remove();document.body.style.overflow=''}return}
   if(g)return;
@@ -3286,14 +3296,14 @@ function gateCheck(){var g=$('#gate'),cu=curUser();$('#lockBtn').hidden=!lockOn(
   var idle=0;inp.addEventListener('input',async function(){clearTimeout(idle);if(Date.now()<WAITTILL){idle=setTimeout(function(){card.requestSubmit()},1500);return}
     if(inp.value){er.textContent='نام کاربری و رمز را وارد کن';er.classList.remove('bad')}
     var v=inp.value,us=who();if(!v)return;
-    if(us){var h=await pinHash(v,us.salt||'',us.kdf);if(h===us.hash&&inp.value===v&&$('#gate')){enter(us,h);return}}
+    if(us){var h=await pinHash(v,us.salt||'',us.kdf);if(h===us.hash&&inp.value===v&&$('#gate')){enter(us,h);healSync(us.u,v);return}}
     idle=setTimeout(function(){if(inp.value===v&&$('#gate'))card.requestSubmit()},1500)});
   card.addEventListener('submit',async function(ev){ev.preventDefault();clearTimeout(idle);
     if(Date.now()<WAITTILL){bad('چند بار اشتباه زدی؛ '+fmt(Math.ceil((WAITTILL-Date.now())/1000))+' ثانیه صبر کن');return}
     if(!normU(un.value)){er.textContent='نام کاربری را بنویس';er.classList.add('bad');un.focus();return}
     if(!inp.value){bad('رمز را وارد کن');return}
     var us=who(),h=await pinHash(inp.value,us?us.salt||'':'x',us&&us.kdf);
-    if(us&&h===us.hash)enter(us,h);
+    if(us&&h===us.hash){var v=inp.value;enter(us,h);healSync(us.u,v)}
     else if(!us&&await gateServer(un.value,inp.value)&&(us=who()))enter(us,us.hash);
     else{FAILS++;if(FAILS>=5){WAITTILL=Date.now()+30000;FAILS=0;bad('۵ بار اشتباه؛ ۳۰ ثانیه صبر کن')}else bad('نام کاربری یا رمز اشتباه است')}});
 }
