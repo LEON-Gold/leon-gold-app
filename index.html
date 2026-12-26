@@ -349,14 +349,16 @@ html[data-theme="light"] {
 @media (min-width: 900px) { .s-dock { display: none; } }
 
 /* the opening screen: a line of gold draws the leaf, it grows from its foot, the name appears. Only CSS: it leaves by itself even
-   without a script (motion.js, splash, takes it away sooner at a touch and keeps it off the pages opened from inside the site) */
+   without a script. Every page has it, at the first visit and at every reload; a page opened from inside the site has not (html.s-inside) */
 .s-splash { position: fixed; inset: 0; z-index: 999; display: grid; place-content: center; justify-items: center; gap: 24px; --h: clamp(260px, 44vh, 420px); background: var(--g-bg) var(--s-stage) center / cover; animation: s-gone .55s ease 2.15s both; user-select: none; -webkit-user-select: none; }
 .s-splash::before { content: ""; position: absolute; inset: 0; background: var(--s-shade); }
 .s-splash > * { position: relative; }
 .s-splash-leaf { position: relative; height: var(--h); aspect-ratio: 423 / 1000; }
 .s-splash-leaf :is(i, svg) { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; overflow: visible; }
-.s-splash-leaf i { background: var(--s-leaf) center / 100% 100% no-repeat; filter: drop-shadow(0 26px 26px rgb(0 0 0 / .5)); animation: s-grow 1.15s cubic-bezier(.5, 0, .2, 1) .55s both; }
-.s-splash-leaf path { fill: none; stroke: #F3D9A2; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 1; animation: s-draw 1.05s cubic-bezier(.6, 0, .2, 1) both, s-gone .6s ease 1.15s forwards; }
+/* its shadow comes when it has grown: a shadow cut at the growing edge would show as a dark band */
+.s-splash-leaf::before { content: ""; position: absolute; inset: 0; background: var(--s-leaf) center / 100% 100% no-repeat; filter: drop-shadow(0 26px 26px rgb(0 0 0 / .5)); animation: s-fade .6s ease 1.45s both; }
+.s-splash-leaf i { background: var(--s-leaf) center / 100% 100% no-repeat; animation: s-grow 1.15s cubic-bezier(.5, 0, .2, 1) .55s both; }
+.s-splash-leaf path { fill: none; stroke: var(--g-champagne); stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 1; animation: s-draw 1.05s cubic-bezier(.6, 0, .2, 1) both, s-gone .6s ease 1.15s forwards; }
 .s-splash b { font: 300 30px/1.4 var(--g-font); background: var(--s-word); -webkit-background-clip: text; background-clip: text; color: transparent; animation: s-up .8s var(--g-ease) 1.05s both; }
 .s-skip .s-splash { animation: s-gone .28s ease both; }
 .s-inside .s-splash { display: none; }
@@ -365,16 +367,31 @@ html[data-theme="light"] {
 @keyframes s-grow { from { clip-path: inset(100% -20% 0 -20%); } to { clip-path: inset(-10% -20% -20% -20%); } }
 @keyframes s-up { from { opacity: 0; transform: translateY(12px); } }
 @keyframes s-fade { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .s-splash { display: none; } }
+/* «reduce motion»: the leaf and the name stand still for a moment, nothing is drawn and nothing grows */
+@media (prefers-reduced-motion: reduce) { .s-splash { animation: s-gone .3s linear 1.2s both !important; } .s-splash :is(i, b), .s-splash-leaf::before { animation: none !important; } .s-splash path { display: none; } }
 
-/* one page dissolves into the next: the old one stays whole until the new one has covered it; bars and menus stand still in front */
+/* a view opens: it fades in over the silk and its parts settle, one a little after the other. The class stands on what is new on the screen;
+   what changes in place without being new gets the same from settle() in motion.js. A sheet over the page (.s-over, or a dialog) keeps its own */
+@keyframes s-settle { from { transform: translateY(18px); } }
+@keyframes s-settle-down { from { transform: translateY(-18px); } }
+.s-open { animation: s-fade .4s cubic-bezier(.35, 0, .25, 1) backwards; }
+.s-open > :not([role="dialog"], .s-over) { animation: s-settle .62s cubic-bezier(.22, 1, .36, 1) var(--s-late, 0ms) backwards; }
+.s-open > .s-open { animation: s-fade .4s cubic-bezier(.35, 0, .25, 1) backwards, s-settle .62s cubic-bezier(.22, 1, .36, 1) backwards; }
+.s-open > :first-child { --s-late: 0ms; } .s-open > :nth-child(2) { --s-late: 45ms; } .s-open > :nth-child(3) { --s-late: 90ms; } .s-open > :nth-child(n+4) { --s-late: 135ms; }
+
+/* one page dissolves into the next: the old one stays whole until the new one has covered it, and the new one settles from below (from above
+   after «back»); bars and menus stand still in front */
 @view-transition { navigation: auto; }
 ::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
-::view-transition-new(root) { animation: s-fade .42s cubic-bezier(.35, 0, .25, 1) both; mix-blend-mode: normal; }
+::view-transition-new(root) { animation: s-fade .42s cubic-bezier(.35, 0, .25, 1) both, s-settle .62s cubic-bezier(.22, 1, .36, 1) both; mix-blend-mode: normal; }
+.s-back::view-transition-new(root) { animation-name: s-fade, s-settle-down; }
+/* a browser that cannot do that by itself (iPhone before iOS 18.2): the new page fades in and settles alone (html.s-enter, lib/open.ts) */
+.s-enter main { animation: s-fade .42s cubic-bezier(.35, 0, .25, 1) backwards, s-settle .62s cubic-bezier(.22, 1, .36, 1) backwards; }
+.s-enter.s-back main { animation-name: s-fade, s-settle-down; }
 ::view-transition-group(s-dock) { animation: none; border-radius: 999px; }
 ::view-transition-old(s-dock) { display: none; }
 ::view-transition-new(s-dock) { animation: none; }
-@media (prefers-reduced-motion: reduce) { ::view-transition-new(root) { animation-duration: .12s; } }
+@media (prefers-reduced-motion: reduce) { ::view-transition-new(root) { animation: s-fade .12s both !important; } .s-open, .s-open > *, .s-enter main { animation: none !important; } }
 
 /* the leaf of gold with a passing light, the dust around it, and the small pills of glass beside it */
 .s-leaf { display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; }
@@ -592,7 +609,7 @@ html[data-theme="light"] {
       '<button type="button" data-o="sync" style="all:unset;display:block;padding:10px 14px;cursor:pointer">همگام‌سازی با سرور</button>'+
       '<button type="button" data-o="exp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">خروجی کامل آفلاین</button>'+
       '<button type="button" data-o="imp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">ورود اطلاعات از فایل</button>'+
-      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-12-26 12:57</div></div>'+
+      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-12-26 13:52</div></div>'+
       '<input type="file" accept="application/json,.json" hidden>';
     var st=document.createElement('style');st.textContent='body:not(.noact) #offBadge,body.menu #offBadge,body:has(.modal) #offBadge,body:has(#lgSync) #offBadge{display:none}';document.head.appendChild(st);
     var m=b.children[1],inp=b.children[2];
@@ -2463,12 +2480,12 @@ function setTop(title,sub,backBtn){
   $('#dot').className='dot'+(S.db?'':' off');$('#dot').title=S.db?'متصل':'ذخیره‌سازی غیرفعال';$('#dot').setAttribute('aria-label',S.db?'ذخیره‌سازی فعال است':'ذخیره‌سازی غیرفعال است');
 }
 var lastVK='',vinT=0;
-/* the opening screen leaves when the ledger is ready and its drawing (2.1 s) is done; a touch or a key ends it at once. Browsers run by a test skip it. */
+/* the opening screen leaves when the ledger is ready and its drawing (2.1 s; under «reduce motion» a still leaf, 1.2 s) is done; a touch or a key ends it at once. Browsers run by a test skip it. */
 function splashOff(){
   var sp=document.getElementById('splash');if(!sp||sp.dataset.ready)return;sp.dataset.ready=1;
-  if(navigator.webdriver||matchMedia('(prefers-reduced-motion: reduce)').matches){sp.remove();return}
-  var paint=performance.getEntriesByType('paint')[0],gone=false,go=function(){if(gone)return;gone=true;sp.classList.add('off');setTimeout(function(){sp.remove()},320)};
-  addEventListener('pointerdown',go,{once:true,capture:true});addEventListener('keydown',go,{once:true,capture:true});setTimeout(go,Math.max(0,(paint?paint.startTime:0)+2100-performance.now()))}
+  if(navigator.webdriver){sp.remove();return}
+  var still=matchMedia('(prefers-reduced-motion: reduce)').matches,paint=performance.getEntriesByType('paint')[0],gone=false,go=function(){if(gone)return;gone=true;sp.classList.add('off');setTimeout(function(){sp.remove()},320)};
+  addEventListener('pointerdown',go,{once:true,capture:true});addEventListener('keydown',go,{once:true,capture:true});setTimeout(go,Math.max(0,(paint?paint.startTime:0)+(still?1200:2100)-performance.now()))}
 function render(){
   /* no copy of the old page is animated (owner, 2026-12-01: too heavy): the new page fades in and its panes settle (#main.vin) */
   splashOff();
@@ -2479,7 +2496,7 @@ function render(){
   if(!S.db){setTop('دفتر لئون گلد','',false);main.innerHTML='<div class="empty">در حال اتصال…</div>';return}
   if(S.noaccess){setTop('دفتر لئون گلد','',false);$('#nav').hidden=true;$('#menuBtn').hidden=true;main.innerHTML='<div class="warn">به این دفتر دسترسی نداری. برای ورود، از مالک دفتر بخواه تو را با سطح «Contributor» یا «Editor» به این صفحه اضافه کند.</div>';return}
   if(!S.loaded.settings){setTop('دفتر لئون گلد','',false);main.innerHTML='<div class="empty">در حال اتصال…</div>';return}
-  gateCheck();if(isLocked()){main.innerHTML='';NF_FOR=null;return}
+  gateCheck();if(isLocked()){main.innerHTML='';NF_FOR=null;lastVK='';return}
   setTimeout(function(){if(!pwCheck())nfCheck()},900);
   document.body.classList.toggle('limited',!!myPerms());$$('#nav [data-tab]').forEach(function(b){b.style.display=canSee(b.dataset.tab)?'':'none'});if(mp&&!canSee('admin'))mp.hidden=true;
   if(!canSee(v)){toast('به این بخش دسترسی ندارید.');S.stack=[];S.param=null;S.view=v=firstAllowed()}
@@ -3499,7 +3516,7 @@ var MORPH = (function () {
   const before = el => {
     if (old) { old.remove(); old = null; } if (!el || still()) return;
     const r = el.getBoundingClientRect(), copy = el.cloneNode(true), box = document.createElement("div");
-    copy.removeAttribute("id"); copy.querySelectorAll("[id]").forEach(n => n.removeAttribute("id"));
+    copy.removeAttribute("id"); copy.classList.remove("s-open"); copy.querySelectorAll(".s-open").forEach(n => n.classList.remove("s-open")); copy.querySelectorAll("[id]").forEach(n => n.removeAttribute("id"));
     Object.assign(copy.style, { position: "absolute", top: r.top + "px", left: r.left + "px", width: r.width + "px", margin: "0", animation: "none" });
     box.className = "lg-old"; box.setAttribute("aria-hidden", "true"); box.inert = true; box.appendChild(copy); document.body.appendChild(box); old = box;
   };
@@ -5431,6 +5448,9 @@ html:root[data-theme] { background: var(--g-bg); }
 
 /* ---------- the opening screen: the shared .s-splash; it stays until the ledger is ready (splashOff in index.html takes it away) ---------- */
 #splash.s-splash { animation: none; } #splash.off { animation: s-gone .3s ease both; }
+#splash svg { max-width: none; max-height: none; } /* index.html keeps every svg under 64 px */
+body:has(#splash) #offBadge { visibility: hidden; } /* the sync badge would stand in front of it */
+@media (prefers-reduced-motion: reduce) { #splash.s-splash { animation: none !important; } #splash.s-splash.off { animation: s-gone .3s linear both !important; } }
 .viewmode .s-scene { display: none; }
 
 /* ---------- desktop: use the width (owner, 2026-12-01: «دوست ندارم انقدر فضای خالی باشه») ---------- */
@@ -5465,6 +5485,13 @@ function lens(nav, sel = '[aria-current="page"]') {
   };
   const o = new MutationObserver(move); o.observe(nav, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-current", "class"] });
   return () => o.disconnect();
+}
+
+/** something on the page changes in place (another category, another month): the new content fades in and settles. The same movement as .s-open. */
+function settle(el) {
+  if (!el || calm()) return;
+  el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, easing: "cubic-bezier(.35, 0, .25, 1)" });
+  el.animate([{ transform: "translateY(14px)" }, { transform: "none" }], { duration: 560, easing: "cubic-bezier(.22, 1, .36, 1)" });
 }
 /* The phone's capsule menu: the four most used pages and the whole menu in the middle. It only presses the existing #nav buttons and
    #menuBtn, so every page keeps its own logic (and leaveGuard). Its lens, and the side menu's, spring to the page that opens (lens,
@@ -5517,6 +5544,16 @@ function lens(nav, sel = '[aria-current="page"]') {
     tn.data=last=orig.slice(0,m.index)+fmt(0)+orig.slice(m.index+num.length);
     setTimeout(function(){requestAnimationFrame(step)},delay)}
   var t;new MutationObserver(function(){if(!main.classList.contains('vin'))return;clearTimeout(t);t=setTimeout(rise,0)}).observe(main,{attributes:true,attributeFilter:['class']});
+})();
+/* a choice inside a page (open, delivered or all; week or month; earlier or later) changes what stands under it: those parts fade in and settle
+   (settle, offline/silk/motion.js). Only the new ones on the screen move, never a copy of the old ones, and a page that opens has its own (#main.vin). */
+(function(){
+  var main=document.getElementById('main'),ROW='.chips,.pnav';
+  main.addEventListener('click',function(e){
+    var b=e.target.closest('button'),row=b&&b.closest(ROW);if(!row||row.parentElement!==main||b.disabled||b.getAttribute('aria-pressed')==='true')return;
+    var at=[].indexOf.call(main.children,row),n=0;
+    setTimeout(function(){if(main.classList.contains('vin'))return;
+      for(var x=main.children[at+1];x&&n<8;x=x.nextElementSibling){if(x.matches(ROW))continue;var r=x.getBoundingClientRect();if(r.top>innerHeight)break;if(r.height&&r.bottom>0){settle(x);n++}}},0)});
 })();
 </script>
 </body></html>
