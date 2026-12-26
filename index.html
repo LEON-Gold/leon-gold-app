@@ -377,7 +377,9 @@ body[data-view=home]::before{content:"";position:fixed;inset:0;z-index:-1;pointe
      and everyone else's changes come back. A doc with a change still waiting here is never overwritten by
      the server's older copy. The last change to reach the server wins. */
   var SYNC_URL='https://api.leongold.net'.indexOf('__')===0?'':'https://api.leongold.net',busy=false,again=false,timer=0,state='off',lastErr='';
-  var qn=0;function queue(k,v){v.q=Date.now()+'.'+(++qn);obox[k]=v;return write('outbox',k,v)}
+  var qn=0;// (by: the ledger user it was made by, see relogin)
+  function who(){try{return String(localStorage.getItem('leon_user')||'').replace(/\s+/g,' ').trim().toLowerCase()}catch(e){return ''}}
+  function queue(k,v){v.q=Date.now()+'.'+(++qn);v.by=who();obox[k]=v;return write('outbox',k,v)}
   function saveS(){return write('meta','sync',S)}
   function soon(){clearTimeout(timer);timer=setTimeout(syncNow,800)}
   function setState(s,e){state=s;lastErr=e||'';if(window.__leonSyncPaint)window.__leonSyncPaint()}
@@ -396,7 +398,7 @@ body[data-view=home]::before{content:"";position:fixed;inset:0;z-index:-1;pointe
       // 1. send what is waiting here
       var keys=Object.keys(obox),dk=keys.filter(function(k){return k[0]==='d'});
       for(var i=0;i<dk.length;i+=300){var part=dk.slice(i,i+300),sent=part.map(function(k){return obox[k]});
-        await api('/api/push',{method:'POST',json:{changes:sent.map(function(v){return {c:v.c,id:v.id,d:v.d}})}});
+        var pr=await api('/api/push',{method:'POST',json:{scope:S.scope||'',changes:sent.map(function(v){return {c:v.c,id:v.id,d:v.d}})}});if(pr&&pr.refused)S.refused=(S.refused||0)+pr.refused;
         for(var j=0;j<part.length;j++)if(obox[part[j]]&&obox[part[j]].q===sent[j].q){delete obox[part[j]];await write('outbox',part[j],undefined)}}
       // a blob the server refuses (too large) must not stop the push/pull below from running for everything else
       var bk=keys.filter(function(k){return k[0]==='b'});
@@ -404,9 +406,13 @@ body[data-view=home]::before{content:"";position:fixed;inset:0;z-index:-1;pointe
         try{if(blobs[bid])await api('/api/blob/'+encodeURIComponent(bid),{method:'PUT',headers:{'Content-Type':blobs[bid].type||'image/jpeg'},body:blobs[bid]});
           delete obox[bk[i]];await write('outbox',bk[i],undefined)}catch(e){if(e.login)throw e}}
       // 2. bring back everything after the last number this device saw
-      var more=true;
-      while(more){var r=await api('/api/pull?since='+(S.rev||0));
-        for(i=0;i<r.changes.length;i++){var ch=r.changes[i];if(obox['d/'+ch.c+'/'+ch.id])continue;
+      // S.scope: what this device's copy was made for ('all', or the mark of a limited user's sections, leon-gold-server/access.mjs).
+      // When it no longer fits, the server sends everything again (reset); rev and scope are kept only once all of it is here,
+      // so a broken connection starts over, and a limited user's device then drops what they may not open
+      var more=true,since=S.rev||0,sc=S.scope||'',got=null;
+      while(more){var r=await api('/api/pull?since='+since+'&scope='+encodeURIComponent(sc));
+        if(r.reset)got={};
+        for(i=0;i<r.changes.length;i++){var ch=r.changes[i];if(got)got[ch.c+'/'+ch.id]=1;if(obox['d/'+ch.c+'/'+ch.id])continue;
           var cur=docs[ch.c]&&docs[ch.c][ch.id];if(JSON.stringify(cur===undefined?null:cur)===JSON.stringify(ch.d))continue;
           await put(ch.c,ch.id,ch.d===null?undefined:ch.d,true);touched[ch.c]=1}
         // the server lists a photo only in the pull that first carries it, so one that failed to download is kept in S.miss and retried
@@ -414,7 +420,9 @@ body[data-view=home]::before{content:"";position:fixed;inset:0;z-index:-1;pointe
         for(i=0;i<want.length;i++){var id=want[i];if(blobs[id]||miss.indexOf(id)>-1)continue;
           try{var bl=await (await api('/api/blob/'+encodeURIComponent(id),{raw:true})).blob();blobs[id]=bl;await write('blobs',id,bl);touched.products=1}
           catch(e){if(e.login)throw e;if(!/ 404$/.test(e.message))miss.push(id)}}
-        S.miss=miss;S.rev=r.rev;more=r.more;await saveS()}
+        S.miss=miss;since=r.rev;sc=r.scope||'';more=r.more;if(!got){S.rev=since;S.scope=sc;await saveS()}}
+      if(got){if(sc!=='all')for(var gc in docs)for(var gi in docs[gc])if(!got[gc+'/'+gi]&&!obox['d/'+gc+'/'+gi]){await put(gc,gi,undefined,true);touched[gc]=1}
+        S.rev=since;S.scope=sc;await saveS()}
       S.at=new Date().toISOString();await saveS();setState('ok')
     }catch(e){setState(e.login?'login':navigator.onLine===false?'wait':'err',String(e.message||e))}
     // pages already applied stay on screen even when a later page or the connection fails
@@ -434,9 +442,13 @@ body[data-view=home]::before{content:"";position:fixed;inset:0;z-index:-1;pointe
       for(c in docs)for(id in docs[c])await put(c,id,undefined,true);
       for(c in subs)emit(c)}
     S.on=true;await saveS();await syncNow();watch();return true}
-  // an expired login (a new password, or 180 days) signs in again and keeps the outbox and the data as they are
+  // an expired login (a new password, or 180 days) signs in again and keeps the outbox and the data as they are.
+  // Changes still waiting here belong to whoever made them: a limited user may not send the ones of a full user (the server would
+  // leave them out and they would be lost), so that sign-in waits until the full user has signed in and sent them
   async function relogin(u,p){
     var r=await api('/api/login',{method:'POST',json:{u:u,p:p,device:navigator.platform+' '+(navigator.maxTouchPoints?'touch':'')}});
+    var me=String(u).replace(/\s+/g,' ').trim().toLowerCase(),n=Object.keys(obox).filter(function(k){var b=obox[k].by;return (b==null?who():b)!==me}).length;
+    if(n&&r.scope&&r.scope!=='all'&&(S.scope||'all')!==r.scope){var kept=S.token;S.token=r.token;try{await api('/api/logout',{method:'POST',json:{}})}catch(e){}S.token=kept;var h=new Error('held');h.held=n;throw h}
     S.token=r.token;S.user=r.user;S.owner=!!r.isOwner;await saveS();await syncNow();watch();return true}
   async function disconnect(){try{if(S.token)await api('/api/logout',{method:'POST',json:{}})}catch(e){}
     for(var k in obox)await write('outbox',k,undefined);obox={};S={};await saveS();setState('off')}
@@ -459,8 +471,8 @@ body[data-view=home]::before{content:"";position:fixed;inset:0;z-index:-1;pointe
   ready.then(function(){if(S.url&&SYNC_URL&&S.url!==SYNC_URL&&/^https:\/\/[\w-]+\.liara\.run$/.test(S.url)){S.url=SYNC_URL;saveS()}
     if(S.on){syncNow();watch()}else setState('off')});
   window.__leonSync={now:syncNow,connect:connect,relogin:relogin,disconnect:disconnect,ready:ready,api:api,
-    // only the owner can sign in to the server now, so a device holding a token is the owner's (old tokens never carried the flag)
-    info:function(){return {on:!!S.on,url:S.url||SYNC_URL,user:S.user||'',owner:!!S.token,at:S.at||'',state:state,err:lastErr,waiting:Object.keys(obox).length}}};
+    // a device holding a token works on the owner's data; `limited`: its copy holds only a limited user's sections
+    info:function(){return {on:!!S.on,limited:!!S.scope&&S.scope!=='all',url:S.url||SYNC_URL,user:S.user||'',owner:!!S.token,at:S.at||'',state:state,err:lastErr,waiting:Object.keys(obox).length,refused:S.refused||0}}};
   var NOPHOTO='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160"><rect width="240" height="160" fill="#f5f0e3"/><text x="120" y="88" font-family="Tahoma" font-size="16" fill="#9c7433" text-anchor="middle">عکس آفلاین موجود نیست</text></svg>');
   window.__leonBlobURL=function(id){if(!blobs[id])return NOPHOTO;return urls[id]=urls[id]||URL.createObjectURL(blobs[id])};
   window.claude={use:async function(name){await ready;return name==='db'?db:name==='user'?user:name==='downloads'?downloads:name==='assets'?assets:null}};
@@ -499,7 +511,7 @@ body[data-view=home]::before{content:"";position:fixed;inset:0;z-index:-1;pointe
       '<button type="button" data-o="sync" style="all:unset;display:block;padding:10px 14px;cursor:pointer">همگام‌سازی با سرور</button>'+
       '<button type="button" data-o="exp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">خروجی کامل آفلاین</button>'+
       '<button type="button" data-o="imp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">ورود اطلاعات از فایل</button>'+
-      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-12-07 12:01</div></div>'+
+      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-12-26 10:57</div></div>'+
       '<input type="file" accept="application/json,.json" hidden>';
     var st=document.createElement('style');st.textContent='body:not(.noact) #offBadge,body.menu #offBadge,body:has(.modal) #offBadge,body:has(#lgSync) #offBadge{display:none}';document.head.appendChild(st);
     var m=b.children[1],inp=b.children[2];
@@ -526,7 +538,7 @@ body[data-view=home]::before{content:"";position:fixed;inset:0;z-index:-1;pointe
       box.innerHTML='<h3 style="margin:0 0 6px;font-size:18px">همگام‌سازی با سرور</h3>'+
         '<p style="margin:0 0 12px;color:#4a5a50;font-size:13px;line-height:1.8">اطلاعات همه‌ی دستگاه‌ها روی یک سرور نگه داشته می‌شود و هر تغییر خودکار به بقیه می‌رسد. بدون اینترنت هم کار می‌کند.</p>'+
         (i.on
-          ?'<div style="background:#f5f0e3;border-radius:10px;padding:10px 12px;line-height:2;font-size:14px">وضعیت: <b>'+st+'</b><br>کاربر: '+esc(i.user)+(when?'<br>آخرین همگام‌سازی: '+when:'')+(i.waiting?'<br>در صف ارسال: '+fa(i.waiting):'')+'</div>'+
+          ?'<div style="background:#f5f0e3;border-radius:10px;padding:10px 12px;line-height:2;font-size:14px">وضعیت: <b>'+st+'</b><br>کاربر: '+esc(i.user)+(when?'<br>آخرین همگام‌سازی: '+when:'')+(i.waiting?'<br>در صف ارسال: '+fa(i.waiting):'')+(i.refused?'<br>پذیرفته نشد (بخش بسته برای این کاربر): '+fa(i.refused):'')+'</div>'+
             (i.state==='login'
               ?'<div style="margin-top:12px"><label style="font-size:13px">نام کاربری<input id="syN" autocapitalize="off" style="'+inS+'" value="'+esc(i.user)+'"></label>'+
                 '<label style="font-size:13px">رمز<input id="syP" type="password" autocapitalize="off" style="'+inS+'"></label>'+
@@ -555,7 +567,7 @@ body[data-view=home]::before{content:"";position:fixed;inset:0;z-index:-1;pointe
         if(!rn||!rp){re.textContent='نام کاربری و رمز را بنویسید.';return}
         e.target.textContent='در حال ورود…';
         try{await window.__leonSync.relogin(rn,rp);return paint()}
-        catch(x){re.textContent=x.login?'نام کاربری یا رمز درست نیست.':'به سرور وصل نشد. اینترنت را بررسی کنید.';e.target.textContent='ورود دوباره'}}
+        catch(x){re.textContent=x.held?fa(x.held)+' تغییرِ کاربر قبلی هنوز به سرور نرسیده. اول خود او یک بار این‌جا وارد شود.':x.login?'نام کاربری یا رمز درست نیست.':'به سرور وصل نشد. اینترنت را بررسی کنید.';e.target.textContent='ورود دوباره'}}
       if(s==='go'){var u=box.querySelector('#syU').value,nm=box.querySelector('#syN').value,p=box.querySelector('#syP').value,er=box.querySelector('#syE');
         if(!/^https?:\/\/\S+$/.test(u.trim())||!nm||!p){er.textContent='آدرس سرور، نام کاربری و رمز را بنویسید.';return}
         e.target.textContent='در حال اتصال…';
@@ -3112,12 +3124,12 @@ function bmHTML(){var O=bmOpen(),D=(S.bankmsgs||[]).filter(function(m){return m.
   return '<section class="sec" id="bmsec"><h2>پیامک‌های بانک</h2>'
    +(O.length?'<p class="note">'+fmt(O.length)+' پیامک بی‌توضیح؛ برای هر کدام بنویس بابت چه بود.</p><div class="list">'+O.map(function(m){return bmRow(m,true)}).join('')+'</div>':'<p class="note">همه‌ی پیامک‌ها توضیح دارند.</p>')
    +(D.length?'<details><summary>آخرین‌های توضیح‌دار</summary><div class="list">'+D.map(function(m){return bmRow(m,false)}).join('')+'</div></details>':'')
-   +'<details><summary>راه‌اندازی روی آیفون</summary><ol class="tips">'
+   +(myPerms()?'':'<details><summary>راه‌اندازی روی آیفون</summary><ol class="tips">'
      +'<li>دکمه‌ی پایین را بزن تا یک کلید بسازد، و کلید را کپی کن. (کلید تازه، کلید قبلی را از کار می‌اندازد.)</li>'
      +'<li>در برنامه‌ی Shortcuts، بخش Automation، «+» و بعد «Message» را بزن. در Sender، پیامک‌های بانک ملت و بلو را انتخاب کن و «Run Immediately» را روشن کن.</li>'
      +'<li>کار «Get Contents of URL» را اضافه کن: نشانی <b dir="ltr">'+BM_URL+'</b>، Method روی POST، Request Body روی JSON با دو خانه: <b dir="ltr">k</b> = کلید، <b dir="ltr">text</b> = Shortcut Input (متن پیامک).</li>'
      +'<li>از این به بعد هر پیامک بانک چند ثانیه بعد این‌جا می‌آید.</li></ol>'
-     +'<div class="btns"><button class="btn sm" data-act="bmkey" type="button">ساخت کلید میانبر</button></div><input id="bmKey" class="num" readonly dir="ltr" placeholder="کلید این‌جا می‌آید" style="width:100%;margin-top:8px"></details></section>'}
+     +'<div class="btns"><button class="btn sm" data-act="bmkey" type="button">ساخت کلید میانبر</button></div><input id="bmKey" class="num" readonly dir="ltr" placeholder="کلید این‌جا می‌آید" style="width:100%;margin-top:8px"></details>')+'</section>'}
 async function bmSave(id){var r=$('.bmr[data-id="'+id+'"]'),why=r?$('.bm-w',r).value.trim():'',kind=r?$('.bm-k',r).value:'';
   if(!why){toast('بنویس این پول بابت چه بود');return}if(!kind){toast('کاری یا شخصی را انتخاب کن');return}
   var m=null;S.bankmsgs.forEach(function(x){if(x.id===id)m=x});if(!m)return;var d=Object.assign({},m);delete d.id;d.why=why.slice(0,140);d.kind=kind;
@@ -3162,9 +3174,10 @@ function srvUserDialog(editName){var m=document.createElement('div');m.className
 /* ---------- profile: the signed-in ledger user edits own photo, username and password ---------- */
 /* ---------- what each ledger user may open (owner, 2026-11-08). A user with «perms» sees only those sections in the menu and
    cannot open the others; no «perms» = everything. Only a user with full access opens «ورود و کاربران» and sets these limits.
-   This is enforced by the app on the device: the sync server still treats every ledger login as the owner's. */
+   The page hides the rest; since 2026-12-26 the sync server refuses it too and leaves it out of that user's sync
+   (leon-gold-server/access.mjs: a new section, collection or setting has to be named there as well). */
 var SECTIONS=[['home','خانه (خلاصه‌ی همه‌ی حساب‌ها)'],['invoices','فاکتورها'],['parties','طرف‌حساب‌ها'],['settlements','تسویه'],['expenses','هزینه‌های مغازه'],['products','کالاها و موجودی'],['vitrin','ویترین'],['orders','سفارشات'],['report','گزارش فروش'],['eval','ارزیابی'],['targets','تارگت من'],['admin','پنل مدیریت'],['log','سوابق تغییرات'],['backup','پشتیبان و خروجی‌ها']];
-var VIEW_SEC={market:'home',cash:'expenses',melt:'invoices',pricelist:'home',feed:'parties',inv:'invoices',party:'parties',pform:'parties',set:'settlements',product:'products',prform:'products',oform:'orders',tform:'targets',xform:'expenses',aparty:'admin',vform:'vitrin'};
+var VIEW_SEC={market:'home',cash:'expenses',melt:'admin',pricelist:'home',feed:'parties',inv:'invoices',party:'parties',pform:'parties',set:'settlements',product:'products',prform:'products',oform:'orders',tform:'targets',xform:'expenses',aparty:'admin',vform:'vitrin'};
 function myPerms(){var cu=curUser(),r=cu&&userRec(cu);return r&&Array.isArray(r.perms)?r.perms:null}
 function canSee(v){if(v==='profile')return true;var p=myPerms();if(!p)return true;if(v==='users')return false;return p.indexOf(VIEW_SEC[v]||v)>=0}
 function firstAllowed(){var p=myPerms();if(!p)return 'home';for(var i=0;i<SECTIONS.length;i++)if(p.indexOf(SECTIONS[i][0])>=0)return SECTIONS[i][0];return 'profile'}
@@ -3246,6 +3259,10 @@ async function pinHash(pin,salt,kdf){
     return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')}var s=salt+'|'+fanum(String(pin)).replace(/\D/g,'');
   try{var b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')}
   catch(e){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return 'f'+h.toString(16)}}
+/* a device that a limited user signed in holds only their sections and no other user's password. Another user (the owner) is
+   checked by the server there, and the whole ledger they may see is fetched before the page opens: never a half ledger. */
+async function gateServer(u,p){var L=window.__leonSync;if(!L||!L.info().limited||navigator.onLine===false)return false;
+  try{await L.relogin(u,p);return L.info().state==='ok'}catch(e){return false}}
 function gateCheck(){var g=$('#gate'),cu=curUser();$('#lockBtn').hidden=!lockOn();$('#lockBtn').textContent='قفل';
   if(!isLocked()){if(g){g.remove();document.body.style.overflow=''}return}
   if(g)return;
@@ -3277,6 +3294,7 @@ function gateCheck(){var g=$('#gate'),cu=curUser();$('#lockBtn').hidden=!lockOn(
     if(!inp.value){bad('رمز را وارد کن');return}
     var us=who(),h=await pinHash(inp.value,us?us.salt||'':'x',us&&us.kdf);
     if(us&&h===us.hash)enter(us,h);
+    else if(!us&&await gateServer(un.value,inp.value)&&(us=who()))enter(us,us.hash);
     else{FAILS++;if(FAILS>=5){WAITTILL=Date.now()+30000;FAILS=0;bad('۵ بار اشتباه؛ ۳۰ ثانیه صبر کن')}else bad('نام کاربری یا رمز اشتباه است')}});
 }
 /* ---------- notifications on this device (owner, 2026-11-09). Not a switch in the profile: right after sign-in, anyone
