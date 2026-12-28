@@ -495,7 +495,8 @@ html:is(.s-land, .s-still) { overflow-anchor: none; }
   function queue(k,v){v.q=Date.now()+'.'+(++qn);v.by=who();obox[k]=v;return write('outbox',k,v)}
   function saveS(){return write('meta','sync',S)}
   function soon(){clearTimeout(timer);timer=setTimeout(syncNow,800)}
-  function setState(s,e){state=s;lastErr=e||'';if(window.__leonSyncPaint)window.__leonSyncPaint()}
+  var ended=false;// the server refused this device's sign-in; true until one works again (the state itself says «busy» at every new try)
+  function setState(s,e){state=s;if(s==='login')ended=true;else if(s==='ok'||s==='off')ended=false;lastErr=e||'';if(window.__leonSyncPaint)window.__leonSyncPaint()}
   async function api(p,o){o=o||{};var h=o.headers||{};if(S.token)h.Authorization='Bearer '+S.token;
     if(o.json!==undefined){h['Content-Type']='application/json';o.body=JSON.stringify(o.json)}
     var r=await fetch(S.url.replace(/\/+$/,'')+p,{method:o.method||'GET',headers:h,body:o.body,cache:'no-store'});
@@ -587,7 +588,7 @@ html:is(.s-land, .s-still) { overflow-anchor: none; }
     if(S.on){syncNow();watch()}else setState('off')});
   window.__leonSync={now:syncNow,connect:connect,relogin:relogin,disconnect:disconnect,ready:ready,api:api,
     // a device holding a token works on the owner's data; `limited`: its copy holds only a limited user's sections
-    info:function(){return {on:!!S.on,limited:!!S.scope&&S.scope!=='all',url:S.url||SYNC_URL,user:S.user||'',owner:!!S.token,at:S.at||'',state:state,err:lastErr,waiting:Object.keys(obox).length,refused:S.refused||0}}};
+    info:function(){return {on:!!S.on,limited:!!S.scope&&S.scope!=='all',url:S.url||SYNC_URL,user:S.user||'',owner:!!S.token,at:S.at||'',state:state,ended:ended,err:lastErr,waiting:Object.keys(obox).length,refused:S.refused||0}}};
   var NOPHOTO='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160"><rect width="240" height="160" fill="#f5f0e3"/><text x="120" y="88" font-family="Tahoma" font-size="16" fill="#9c7433" text-anchor="middle">عکس آفلاین موجود نیست</text></svg>');
   window.__leonBlobURL=function(id){if(!blobs[id])return NOPHOTO;return urls[id]=urls[id]||URL.createObjectURL(blobs[id])};
   window.claude={use:async function(name){await ready;return name==='db'?db:name==='user'?user:name==='downloads'?downloads:name==='assets'?assets:null}};
@@ -626,7 +627,7 @@ html:is(.s-land, .s-still) { overflow-anchor: none; }
       '<button type="button" data-o="sync" style="all:unset;display:block;padding:10px 14px;cursor:pointer">همگام‌سازی با سرور</button>'+
       '<button type="button" data-o="exp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">خروجی کامل آفلاین</button>'+
       '<button type="button" data-o="imp" style="all:unset;display:block;padding:10px 14px;cursor:pointer;border-top:1px solid #eee">ورود اطلاعات از فایل</button>'+
-      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-12-26 15:12</div></div>'+
+      '<div style="padding:6px 14px;border-top:1px solid #eee;color:#6a7468;font-size:11px">نسخه 2026-12-28 16:41</div></div>'+
       '<input type="file" accept="application/json,.json" hidden>';
     var st=document.createElement('style');st.textContent='body:not(.noact) #offBadge,body.menu #offBadge,body:has(.modal) #offBadge,body:has(#lgSync) #offBadge{display:none}';document.head.appendChild(st);
     var m=b.children[1],inp=b.children[2];
@@ -660,7 +661,7 @@ html:is(.s-land, .s-still) { overflow-anchor: none; }
         (i.on
           ?'<div style="background:#f5f0e3;border-radius:10px;padding:10px 12px;line-height:2;font-size:14px">وضعیت: <b>'+st+'</b><br>کاربر: '+esc(i.user)+(when?'<br>آخرین همگام‌سازی: '+when:'')+(i.waiting?'<br>در صف ارسال: '+fa(i.waiting):'')+(i.refused?'<br>پذیرفته نشد (بخش بسته برای این کاربر): '+fa(i.refused):'')+'</div>'+
             (i.state==='login'
-              ?'<div style="margin-top:12px"><p style="margin:0 0 8px;font-size:13px;line-height:1.8">همان نام و رمزی را بنویسید که دفتر را با آن باز می‌کنید. اطلاعات و تغییرهای این دستگاه سر جایش است.</p><label style="font-size:13px">نام کاربری<input id="syN" autocapitalize="off" style="'+inS+'" value="'+esc(ledgerName()||i.user)+'"></label>'+
+              ?'<div style="margin-top:12px"><p style="margin:0 0 8px;font-size:13px;line-height:1.8">همان نام و رمزی را بنویسید که دفتر را با آن باز می‌کنید؛ اگر رمز تازه عوض شده، رمز تازه را. اطلاعات و تغییرهای این دستگاه سر جایش است.</p><label style="font-size:13px">نام کاربری<input id="syN" autocapitalize="off" style="'+inS+'" value="'+esc(ledgerName()||i.user)+'"></label>'+
                 '<label style="font-size:13px">رمز<input id="syP" type="password" autocapitalize="off" style="'+inS+'"></label>'+
                 '<p id="syE" style="color:#8a3b22;font-size:13px;margin:0 0 8px;min-height:1em"></p>'+
                 '<button data-s="re" style="'+btS+';display:block;width:100%;background:#0d3a2a;color:#f3ead0">ورود دوباره</button></div>'
@@ -687,7 +688,7 @@ html:is(.s-land, .s-still) { overflow-anchor: none; }
         if(!rn||!rp){re.textContent='نام کاربری و رمز را بنویسید.';return}
         e.target.textContent='در حال ورود…';
         try{await window.__leonSync.relogin(rn,rp);return paint()}
-        catch(x){re.textContent=x.held?fa(x.held)+' تغییرِ کاربر قبلی هنوز به سرور نرسیده. اول خود او یک بار این‌جا وارد شود.':x.login?'نام کاربری یا رمز درست نیست.':/ 429$/.test(x.message||'')?'چند بار اشتباه شد؛ ۱۵ دقیقه‌ی دیگر دوباره امتحان کنید.':'به سرور وصل نشد. اینترنت را بررسی کنید.';e.target.textContent='ورود دوباره'}}
+        catch(x){re.textContent=x.held?fa(x.held)+' تغییرِ کاربر قبلی هنوز به سرور نرسیده. اول خود او یک بار این‌جا وارد شود.':x.login?'نام کاربری یا رمز درست نیست.':/ 429$/.test(x.message||'')?'چند بار اشتباه شد؛ ۱۵ دقیقه‌ی دیگر دوباره امتحان کنید.':/ 503$/.test(x.message||'')?'سرور شلوغ است؛ چند ثانیه‌ی دیگر دوباره بزنید.':'به سرور وصل نشد. اینترنت را بررسی کنید.';e.target.textContent='ورود دوباره'}}
       if(s==='go'){var u=box.querySelector('#syU').value,nm=box.querySelector('#syN').value,p=box.querySelector('#syP').value,er=box.querySelector('#syE');
         if(!/^https?:\/\/\S+$/.test(u.trim())||!nm||!p){er.textContent='آدرس سرور، نام کاربری و رمز را بنویسید.';return}
         e.target.textContent='در حال اتصال…';
@@ -3140,9 +3141,15 @@ async function pinHash(pin,salt,kdf){
   try{var b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')}
   catch(e){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return 'f'+h.toString(16)}}
 /* a device that a limited user signed in holds only their sections and no other user's password. Another user (the owner) is
-   checked by the server there, and the whole ledger they may see is fetched before the page opens: never a half ledger. */
-async function gateServer(u,p){var L=window.__leonSync;if(!L||!L.info().limited||navigator.onLine===false)return false;
-  try{await L.relogin(u,p);return L.info().state==='ok'}catch(e){return false}}
+   checked by the server there, and the whole ledger they may see is fetched before the page opens: never a half ledger.
+   The same where the sign-in has ended (a password changed on another device): the new password is not known here yet, the server knows it. */
+async function signedOut(){var L=window.__leonSync;if(!L||!L.info().on)return false;
+  // not known yet (the page has just opened, a slow line): ask first, for five seconds at most
+  if(!L.info().ended&&L.info().state!=='ok'&&navigator.onLine!==false)await Promise.race([L.now(),new Promise(function(r){setTimeout(r,5000)})]);
+  return L.info().ended}
+async function gateServer(u,p){var L=window.__leonSync;if(!L||navigator.onLine===false||!(L.info().limited||L.info().ended))return false;
+  try{await L.relogin(u,p);return L.info().state==='ok'}
+  catch(e){var c=e&&e.body&&e.body.error;return e&&e.held?'اول کاربر قبلی این دستگاه یک بار وارد شود؛ تغییرهایش هنوز به سرور نرسیده':c==='busy'?'سرور شلوغ است؛ چند ثانیه‌ی دیگر دوباره بزن':c==='too_many'?'چند بار اشتباه شد؛ ربع ساعت دیگر دوباره امتحان کن':false}}
 /* the sign-in to the server has ended (a release of the server, a new password, 180 days): the right name and password were just
    typed to open the ledger, so they sign the device in again too; if the server says no, the sync panel asks (offline/runtime.js) */
 async function healSync(u,p){var L=window.__leonSync;if(!L||!L.info().on)return;try{await L.now();if(L.info().state==='login')await L.relogin(u,p)}catch(e){}}
@@ -3177,8 +3184,10 @@ function gateCheck(){var g=$('#gate'),cu=curUser();$('#lockBtn').hidden=!lockOn(
     if(!inp.value){bad('رمز را وارد کن');return}
     var us=who(),h=await pinHash(inp.value,us?us.salt||'':'x',us&&us.kdf);
     if(us&&h===us.hash){var v=inp.value;enter(us,h);healSync(us.u,v)}
-    else if(!us&&await gateServer(un.value,inp.value)&&(us=who()))enter(us,us.hash);
-    else{FAILS++;if(FAILS>=5){WAITTILL=Date.now()+30000;FAILS=0;bad('۵ بار اشتباه؛ ۳۰ ثانیه صبر کن')}else bad('نام کاربری یا رمز اشتباه است')}});
+    else{var sv=(!us||await signedOut())&&await gateServer(un.value,inp.value);
+      if(sv===true&&(us=who())){enter(us,us.hash);return}
+      if(typeof sv==='string'){bad(sv);return}
+      FAILS++;if(FAILS>=5){WAITTILL=Date.now()+30000;FAILS=0;bad('۵ بار اشتباه؛ ۳۰ ثانیه صبر کن')}else bad('نام کاربری یا رمز اشتباه است')}});
 }
 /* ---------- notifications on this device (owner, 2026-11-09). Not a switch in the profile: right after sign-in, anyone
    who has not turned them on here gets a sheet asking to. The sync server then tells this device of every save, edit or
@@ -3291,7 +3300,7 @@ function entryGate(){
     try{var ok=await window.__leonSync.connect(url,u,p);
       if(ok===false){btn.disabled=false;btn.textContent='ورود';return} // the owner's own "replace this device" confirm was declined
       g.remove();document.body.style.overflow='';render();initDb()}
-    catch(x){btn.disabled=false;btn.textContent='ورود';var c=x&&x.body&&x.body.error;bad(x&&x.login?'نام کاربری یا رمز درست نیست.':c==='too_many'?'چند بار اشتباه شد؛ ربع ساعت دیگر دوباره امتحان کن.':navigator.onLine===false?'اینترنت وصل نیست.':'به سرور وصل نشد. چند لحظه‌ی دیگر دوباره بزن.')}});
+    catch(x){btn.disabled=false;btn.textContent='ورود';var c=x&&x.body&&x.body.error;bad(x&&x.login?'نام کاربری یا رمز درست نیست.':c==='too_many'?'چند بار اشتباه شد؛ ربع ساعت دیگر دوباره امتحان کن.':c==='busy'?'سرور شلوغ است؛ چند ثانیه‌ی دیگر دوباره بزن.':navigator.onLine===false?'اینترنت وصل نیست.':'به سرور وصل نشد. چند لحظه‌ی دیگر دوباره بزن.')}});
 }
 
 /* ---------- party statements: detail (every entry, with invoice lines) and summary, as Excel or PDF ---------- */
@@ -4012,7 +4021,8 @@ async function backupJson(){var d={app:'leon-gold',format:3,at:new Date().toISOS
   if(await saveFile('leon-gold-backup-'+localDay()+'-'+hm+'.json',JSON.stringify(d),'application/json')){
     lsSet('leon_lastbk',d.at);lsSet('leon_lastbk_info',JSON.stringify(cnt));
     toast('پشتیبان کامل ذخیره شد: '+bkSummary(cnt)+(cnt.photos?'، '+fmt(cnt.photos)+' عکس':''));if(S.view==='backup')render()}}
-function csv(rows){var q=function(v){v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};return '\ufeff'+rows.map(function(r){return r.map(q).join(',')}).join('\r\n')}
+// a name or note that begins like a formula (= + - @) would run when the file is opened in Excel: an apostrophe keeps it a text; numbers stay numbers
+function csv(rows){var q=function(v){v=v==null?'':String(v);if(/^[=+\-@\t\r]/.test(v)&&!/^[+-]?[\d۰-۹][\d۰-۹.,٫٬]*%?$/.test(v))v="'"+v;return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};return '\ufeff'+rows.map(function(r){return r.map(q).join(',')}).join('\r\n')}
 function csvInvoices(){var rows=[['تاریخ','شماره','نوع','طرف‌حساب','شرح کالا','تعداد','وزن (گرم)','عیار','اجرت ٪','سود ٪','مبلغ ردیف (ریال)','وزن ۷۵۰ (گرم)','جمع ردیف (گرم)','مبلغ کل سند']];
   S.invoices.slice().sort(function(a,b){return a.ts<b.ts?-1:1}).forEach(function(i){var base=[i.date||'',num(i.no),invLabel(i),i.partyName||''],u=unitOf(i),tot=u==='g'?(+(i.amount||0).toFixed(3))+' گرم':Math.round(i.amount||0)+' ریال';
     if(i.items&&i.items.length)i.items.forEach(function(it){rows.push(base.concat([it.desc,it.qty,it.weight,it.carat,it.ajrat,it.profit==null?'':it.profit,it.amount==null?'':it.amount,it.w750==null?'':+(+it.w750).toFixed(3),it.totalG==null?'':+(+it.totalG).toFixed(3),tot]))});
